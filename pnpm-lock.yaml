@@ -83,6 +83,9 @@ importers:
       react-konva:
         specifier: ^19.2.4
         version: 19.2.4(@types/react@19.2.14)(konva@10.3.0)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
+      setimmediate:
+        specifier: ^1.0.5
+        version: 1.0.5
     devDependencies:
       '@mariozechner/pi-agent-core':
         specifier: ^0.72.1

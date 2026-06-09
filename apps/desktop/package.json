@@ -1,6 +1,6 @@
 {
   "name": "@open-codesign/desktop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Genio desktop app for HTML prototypes, decks, marketing assets, and cartelli workflows.",
   "author": "Genio Maintainers <maintainers@opencowork.ai>",
@@ -30,7 +30,8 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.0.227",
     "puppeteer-core": "^24.42.0",
-    "react-konva": "^19.2.4"
+    "react-konva": "^19.2.4",
+    "setimmediate": "^1.0.5"
   },
   "devDependencies": {
     "@mariozechner/pi-agent-core": "^0.72.1",

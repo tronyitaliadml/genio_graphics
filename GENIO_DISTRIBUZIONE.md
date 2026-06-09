@@ -10,18 +10,20 @@ Gli installer Windows vengono generati in:
 
 File consigliato per i PC Windows normali:
 
-`genio-0.2.0-x64-setup.exe`
+`genio-0.2.1-x64-setup.exe`
 
 File alternativi:
 
-- `genio-0.2.0-setup.exe`: installer unico x64 + arm64, piu grande.
-- `genio-0.2.0-x64.zip`: versione portable x64.
-- `genio-0.2.0-arm64-setup.exe`: solo Windows ARM.
+- `genio-0.2.1-setup.exe`: installer unico x64 + arm64, piu grande.
+- `genio-0.2.1-x64.zip`: versione portable x64.
+- `genio-0.2.1-arm64-setup.exe`: solo Windows ARM.
 
 ## Installazione Windows
 
-1. Copiare `genio-0.2.0-x64-setup.exe` sul PC del collega.
+1. Copiare `genio-0.2.1-x64-setup.exe` sul PC del collega.
 2. Eseguire l'installer.
+   - Se sul PC era gia stata provata la versione `0.2.0`, disinstallare `Genio` da
+     `Impostazioni -> App` oppure rilanciare direttamente il setup `0.2.1` e lasciarlo aggiornare.
 3. Se Windows SmartScreen avvisa che l'app non e riconosciuta:
    - cliccare `Ulteriori informazioni`;
    - cliccare `Esegui comunque`.
@@ -49,7 +51,7 @@ File alternativi:
 
 Il collega con iMac Intel deve ricevere il DMG x64:
 
-`genio-0.2.0-x64.dmg`
+`genio-0.2.1-x64.dmg`
 
 Il DMG macOS non si genera da Windows. Si genera con GitHub Actions tramite il workflow:
 
