@@ -1,6 +1,6 @@
 {
   "name": "@open-codesign/desktop",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Genio desktop app for HTML prototypes, decks, marketing assets, and cartelli workflows.",
   "author": "Genio Maintainers <maintainers@opencowork.ai>",

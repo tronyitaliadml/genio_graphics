@@ -27,7 +27,9 @@ const BUNDLED_RUNTIME_PACKAGES = [
   'electron-log',
   'electron-log/main',
   'electron-updater',
+  'jszip',
   'pptxgenjs',
+  'setimmediate',
   'smol-toml',
   'zip-lib',
 ];
