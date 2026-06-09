@@ -1,4 +1,12 @@
-import { FileText, FolderOpen, RefreshCw } from 'lucide-react';
+import {
+  CircleDot,
+  FolderOpen,
+  LayoutTemplate,
+  RefreshCw,
+  Settings,
+  Table2,
+  Tags,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useCodesignStore } from '../store';
 import { BlocchiTab } from './cartelli/BlocchiTab';
@@ -10,12 +18,12 @@ import { TemplateEditor } from './cartelli/TemplateEditor';
 
 type CartelliTab = 'editor' | 'genera' | 'bollini' | 'blocchi' | 'impostazioni';
 
-const TABS: { id: CartelliTab; label: string; ready: boolean }[] = [
-  { id: 'editor', label: 'Editor template', ready: true },
-  { id: 'genera', label: 'Genera', ready: true },
-  { id: 'bollini', label: 'Bollini', ready: true },
-  { id: 'blocchi', label: 'Blocchi prezzo/rata', ready: true },
-  { id: 'impostazioni', label: 'Impostazioni', ready: true },
+const TABS: { id: CartelliTab; label: string; icon: typeof LayoutTemplate }[] = [
+  { id: 'editor', label: 'Editor template', icon: LayoutTemplate },
+  { id: 'genera', label: 'Genera', icon: Table2 },
+  { id: 'bollini', label: 'Bollini', icon: CircleDot },
+  { id: 'blocchi', label: 'Blocchi prezzo/rata', icon: Tags },
+  { id: 'impostazioni', label: 'Impostazioni', icon: Settings },
 ];
 
 function formatLoadedAt(value: number | null): string {
@@ -24,6 +32,13 @@ function formatLoadedAt(value: number | null): string {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(value));
+}
+
+function shortPath(value: string | null): string {
+  if (!value) return '.../cartelli-store';
+  const normalized = value.replace(/\\/g, '/');
+  const parts = normalized.split('/').filter((part) => part.length > 0);
+  return parts.length > 2 ? `.../${parts.slice(-2).join('/')}` : normalized;
 }
 
 export function CartelliView() {
@@ -43,47 +58,61 @@ export function CartelliView() {
   return (
     <main className="flex h-full flex-col overflow-hidden bg-[var(--color-background)] text-[var(--color-text-primary)]">
       <div className={TOP_BAR}>
-        <div className="flex shrink-0 items-center gap-[var(--space-1_5)] text-[var(--text-sm)] font-semibold">
-          <FileText className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden />
-          Cartelli
+        <div className="mr-1.5 flex shrink-0 items-center gap-[9px] pr-3.5">
+          <div className="grid h-[22px] w-[22px] place-items-center rounded-[6px] bg-[var(--color-accent)] font-mono text-[12px] font-bold text-[var(--color-text-on-accent)]">
+            C
+          </div>
+          <span className="text-[14px] font-semibold">Cartelli</span>
         </div>
-        <nav className="flex min-w-0 flex-1 items-center gap-[var(--space-1)] overflow-x-auto">
-          {TABS.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              onClick={() => setTab(entry.id)}
-              title={entry.ready ? entry.label : `${entry.label} (in arrivo)`}
-              className={`${TOP_TAB} ${
-                tab === entry.id
-                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]'
-                  : 'border-transparent bg-transparent text-[var(--color-text-muted)] hover:border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-secondary)]'
-              }`}
-            >
-              {entry.label}
-              {entry.ready ? '' : ' ·'}
-            </button>
-          ))}
+        <div className="mx-2 h-[22px] w-px bg-[var(--color-border)]" />
+        <nav className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+          {TABS.map((entry) => {
+            const Icon = entry.icon;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setTab(entry.id)}
+                title={entry.label}
+                className={`${TOP_TAB} ${
+                  tab === entry.id
+                    ? 'border-b-[var(--color-accent)] font-semibold text-[var(--color-accent)]'
+                    : ''
+                }`}
+              >
+                <Icon className="h-[15px] w-[15px] opacity-85" aria-hidden />
+                {entry.label}
+              </button>
+            );
+          })}
         </nav>
-        <div className="flex shrink-0 items-center gap-[var(--space-3)] text-[var(--text-xs)] text-[var(--color-text-muted)]">
+        <div className="flex shrink-0 items-center gap-[7px] text-[var(--text-xs)] text-[var(--color-text-muted)]">
           <span className={COUNT_BADGE}>
-            T {cartelli.templates.length} · B {cartelli.bollini.length}
+            <span className="h-[7px] w-[7px] rounded-full bg-[var(--color-accent)]" />
+            <b className="font-mono font-semibold tabular-nums text-[var(--color-text-primary)]">
+              {cartelli.previewArticles.length}
+            </b>
+            articoli
           </span>
-          <span
-            className={`${PATH_BADGE} hidden max-w-[280px] lg:inline-flex`}
-            title={cartelli.storeRoot ?? ''}
-          >
-            <FolderOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{cartelli.storeRoot ?? '—'}</span>
+          <span className={COUNT_BADGE}>
+            <b className="font-mono font-semibold tabular-nums text-[var(--color-text-primary)]">
+              {cartelli.templates.length}
+            </b>
+            template
           </span>
+          <span className={`${PATH_BADGE} hidden lg:inline-flex`} title={cartelli.storeRoot ?? ''}>
+            <FolderOpen className="h-[13px] w-[13px] shrink-0" aria-hidden />
+            <span className="truncate">{shortPath(cartelli.storeRoot)}</span>
+          </span>
+          <div className="mx-2 h-[22px] w-px bg-[var(--color-border)]" />
           <button
             type="button"
             onClick={() => void loadCartelliBootstrap()}
             disabled={loading}
-            className="inline-flex h-7 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-2)] text-[var(--text-xs)] font-semibold text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-60"
+            className="inline-flex h-[26px] items-center gap-[7px] rounded-[var(--radius-md)] px-2.5 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-60"
           >
             <RefreshCw
-              className={loading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}
+              className={loading ? 'h-[15px] w-[15px] animate-spin' : 'h-[15px] w-[15px]'}
               aria-hidden
             />
             {loadedAt || 'Aggiorna'}
@@ -92,14 +121,14 @@ export function CartelliView() {
       </div>
 
       {cartelli.error ? (
-        <div className="shrink-0 border-b border-[var(--color-error)]/30 bg-[var(--color-surface)] px-[var(--space-3)] py-[var(--space-1)] text-[var(--text-xs)] text-[var(--color-error)]">
+        <div className="shrink-0 border-b border-[var(--color-error)]/30 bg-[var(--color-surface)] px-3 py-1 text-[var(--text-xs)] text-[var(--color-error)]">
           {cartelli.error}
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-[var(--space-2)]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {loading && cartelli.templates.length === 0 ? (
-          <div className="grid min-h-0 flex-1 gap-[var(--space-2)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-4)]">
+          <div className="grid min-h-0 flex-1 gap-[var(--space-2)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-4)]">
             {Array.from({ length: 7 }, (_, index) => (
               <div
                 key={index}
@@ -128,16 +157,12 @@ export function CartelliView() {
             rateBlocks={cartelli.rateBlocks}
             onReload={loadCartelliBootstrap}
           />
-        ) : tab === 'impostazioni' ? (
+        ) : (
           <ImpostazioniTab
             settings={cartelli.settings}
             storeRoot={cartelli.storeRoot}
             onReload={loadCartelliBootstrap}
           />
-        ) : (
-          <div className="flex min-h-0 flex-1 items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] text-[var(--text-sm)] text-[var(--color-text-muted)]">
-            Scheda «{TABS.find((entry) => entry.id === tab)?.label}» in arrivo.
-          </div>
         )}
       </div>
     </main>

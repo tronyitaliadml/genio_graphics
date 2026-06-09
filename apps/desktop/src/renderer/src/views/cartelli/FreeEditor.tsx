@@ -351,14 +351,14 @@ export function FreeEditor({
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-[var(--color-background)]">
-      <div className="flex shrink-0 items-center gap-[var(--space-2)] border-b border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] py-[var(--space-1_5)] shadow-[var(--shadow-soft)]">
-        <strong className="text-[var(--text-sm)]">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3">
+        <strong className="text-[13px]">
           Ritocco — {String(article['codice_prodotto'] ?? '')}
         </strong>
         <span className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
           trascina ogni elemento · frecce (Shift ×5) · Ctrl+rotella {busy ? '· …' : ''}
         </span>
-        <div className="ml-auto flex items-center gap-[var(--space-2)] text-[var(--text-xs)] text-[var(--color-text-muted)]">
+        <div className="ml-auto flex items-center gap-2 text-[11.5px] text-[var(--color-text-muted)]">
           <button
             type="button"
             className={BTN_GHOST}
@@ -366,7 +366,7 @@ export function FreeEditor({
           >
             −
           </button>
-          <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+          <span className="w-10 text-center font-mono tabular-nums">{Math.round(zoom * 100)}%</span>
           <button
             type="button"
             className={BTN_GHOST}
@@ -394,12 +394,12 @@ export function FreeEditor({
             disabled={busy}
             onClick={() => void onSave()}
           >
-            Salva e chiudi
+            Salva
           </button>
         </div>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[230px_minmax(0,1fr)_300px]">
-        <aside className="codesign-scroll-area min-h-0 overflow-auto border-r border-[var(--color-border)] bg-[var(--color-surface-muted)] p-[var(--space-2)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[210px_minmax(0,1fr)_210px]">
+        <aside className="codesign-scroll-area min-h-0 overflow-auto border-r border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-2)]">
           <div className="mb-[var(--space-2)] px-[var(--space-1)] text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
             Layer
           </div>
@@ -428,7 +428,7 @@ export function FreeEditor({
         </aside>
         <div
           ref={scrollRef}
-          className="flex min-h-0 items-start justify-center overflow-auto bg-[var(--color-background)] p-[var(--space-4)]"
+          className="flex min-h-0 items-center justify-center overflow-auto bg-[var(--color-surface-muted)] bg-[linear-gradient(45deg,rgba(127,127,127,.05)_25%,transparent_25%,transparent_75%,rgba(127,127,127,.05)_75%),linear-gradient(45deg,rgba(127,127,127,.05)_25%,transparent_25%,transparent_75%,rgba(127,127,127,.05)_75%)] bg-[length:26px_26px] bg-[position:0_0,13px_13px] p-6"
         >
           <Stage
             width={pageW}
@@ -519,8 +519,8 @@ export function FreeEditor({
             </Layer>
           </Stage>
         </div>
-        <div className="codesign-scroll-area min-h-0 overflow-auto border-l border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-3)]">
-          <div className="mb-[var(--space-3)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-[var(--space-2)]">
+        <div className="codesign-scroll-area min-h-0 overflow-auto border-l border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div className="border-b border-[var(--color-border)] p-[var(--space-3)]">
             <div className="mb-[var(--space-2)] text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
               Legenda
             </div>

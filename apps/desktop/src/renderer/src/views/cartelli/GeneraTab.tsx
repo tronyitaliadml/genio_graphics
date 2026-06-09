@@ -5,7 +5,17 @@ import type {
   RateBlockRecord,
   TemplateRecord,
 } from '@open-codesign/cartelli-engine';
-import { Download, FileUp, FolderDown, Layers, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import {
+  Download,
+  FileUp,
+  Filter,
+  FolderDown,
+  Layers,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { base64ToBytes, downloadBase64, fileToBase64 } from './browser-io';
 import { FreeEditor } from './FreeEditor';
@@ -17,7 +27,6 @@ import {
   GRID_TABLE,
   GRID_TD,
   GRID_TH,
-  PANEL,
   PREVIEW_CARD,
   TAG_MUTED,
   TAG_OK,
@@ -41,50 +50,6 @@ interface GeneraTabProps {
   rateBlocks: Record<string, RateBlockRecord>;
 }
 
-function ResultCard({
-  item,
-  index,
-  onEdit,
-}: {
-  item: BatchResultItem;
-  index: number;
-  onEdit: () => void;
-}) {
-  const bytes = useMemo(() => base64ToBytes(item.pdfBase64), [item.pdfBase64]);
-  return (
-    <div className={PREVIEW_CARD}>
-      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[var(--color-surface-muted)] p-[var(--space-2)]">
-        <span className="absolute left-[var(--space-2)] top-[var(--space-2)] z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-1)] font-mono text-[var(--text-xs)] tabular-nums text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)]">
-          {index + 1}
-        </span>
-        <PdfPreview bytes={bytes} width={172} />
-      </div>
-      <div className="flex min-w-0 items-center gap-[var(--space-2)] border-t border-[var(--color-border)] px-[var(--space-2)] py-[var(--space-2)]">
-        <div className="min-w-0 flex-1">
-          <div
-            className="truncate font-mono text-[var(--text-xs)] tabular-nums"
-            title={item.codice}
-          >
-            {item.codice}.pdf
-          </div>
-          <div className="truncate text-[var(--text-xs)] text-[var(--color-text-muted)]">
-            {item.template}
-            {item.savedPath ? ' · salvato' : ''}
-          </div>
-        </div>
-        <button
-          type="button"
-          className="inline-flex h-7 shrink-0 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-2)] text-[var(--text-xs)] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-          onClick={onEdit}
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden />
-          Modifica
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function cellText(row: Article, key: string): string {
   return String(row[key] ?? '').trim();
 }
@@ -102,10 +67,44 @@ function isNumericColumn(column: string): boolean {
 }
 
 function rowStatus(row: Article): { label: string; className: string } {
-  if (rowNeedsDescription(row)) return { label: 'AI', className: TAG_WARN };
+  if (rowNeedsDescription(row)) return { label: 'Bozza', className: TAG_WARN };
   if (cellText(row, 'codice_prodotto').length === 0)
-    return { label: 'vuota', className: TAG_MUTED };
-  return { label: 'ok', className: TAG_OK };
+    return { label: 'Da fare', className: TAG_MUTED };
+  return { label: 'Pronto', className: TAG_OK };
+}
+
+function ResultCard({
+  item,
+  index,
+  onEdit,
+}: {
+  item: BatchResultItem;
+  index: number;
+  onEdit: () => void;
+}) {
+  const bytes = useMemo(() => base64ToBytes(item.pdfBase64), [item.pdfBase64]);
+  return (
+    <div className={PREVIEW_CARD}>
+      <div className="relative grid aspect-[3/4] place-items-center overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-surface-muted)] p-2">
+        <span className="absolute left-[7px] top-[7px] z-10 rounded-[4px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-1.5 py-px font-mono text-[10px] text-[var(--color-text-secondary)]">
+          {item.codice || index + 1}
+        </span>
+        <PdfPreview bytes={bytes} width={172} />
+      </div>
+      <div className="flex min-w-0 items-center justify-between gap-1.5 px-2.5 py-2">
+        <span className="min-w-0 truncate font-mono text-[10.5px] text-[var(--color-text-secondary)]">
+          {item.codice}.pdf
+        </span>
+        <button
+          type="button"
+          className="inline-flex h-[22px] shrink-0 items-center rounded-[var(--radius-sm)] px-2 text-[12px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+          onClick={onEdit}
+        >
+          Modifica
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps) {
@@ -126,8 +125,8 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
     article: Article;
   } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
   const api = window.codesign?.cartelli;
+
   const missingDescriptionIndexes = useMemo(
     () =>
       rows
@@ -136,20 +135,6 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
         .map(({ index }) => index),
     [rows],
   );
-
-  function openEditor(item: BatchResultItem): void {
-    const article = rows.find((r) => String(r['codice_prodotto'] ?? '') === item.codice);
-    const template = templates.find((t) => t.name === item.template) ?? templates[0];
-    if (template && article) setEditing({ item, template, article });
-  }
-
-  function onEditorSaved(item: BatchResultItem, pdfBase64: string): void {
-    setResults((current) =>
-      current.map((r) =>
-        r.codice === item.codice && r.template === item.template ? { ...r, pdfBase64 } : r,
-      ),
-    );
-  }
 
   function fail(err: unknown): void {
     setError(err instanceof Error ? err.message : String(err));
@@ -171,8 +156,7 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
     setError(null);
     setNotice(null);
     try {
-      const base64 = await fileToBase64(file);
-      const result = await api.importRows(file.name, base64);
+      const result = await api.importRows(file.name, await fileToBase64(file));
       setRows(result.rows);
       setColumns(result.columns.length > 0 ? result.columns : DEFAULT_COLUMNS);
       setResults([]);
@@ -233,11 +217,7 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
       for (const rowIndex of missingDescriptionIndexes) {
         if (await describeRow(rowIndex)) updated += 1;
       }
-      setNotice(
-        updated === missingDescriptionIndexes.length
-          ? `Descrizioni generate: ${updated}`
-          : `Descrizioni generate: ${updated}/${missingDescriptionIndexes.length}`,
-      );
+      setNotice(`Descrizioni generate: ${updated}/${missingDescriptionIndexes.length}`);
     } finally {
       setBusy(null);
       setDescribingRow(null);
@@ -264,7 +244,7 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
         ...(defaultTemplate.length > 0 ? { defaultTemplate } : {}),
       });
       setResults(result.results);
-      if (result.results.length === 0) setNotice('Nessun cartello generato (codici mancanti?).');
+      if (result.results.length === 0) setNotice('Nessun cartello generato.');
     } catch (err) {
       fail(err);
     } finally {
@@ -318,6 +298,20 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
     }
   }
 
+  function openEditor(item: BatchResultItem): void {
+    const article = rows.find((r) => String(r['codice_prodotto'] ?? '') === item.codice);
+    const template = templates.find((t) => t.name === item.template) ?? templates[0];
+    if (template && article) setEditing({ item, template, article });
+  }
+
+  function onEditorSaved(item: BatchResultItem, pdfBase64: string): void {
+    setResults((current) =>
+      current.map((r) =>
+        r.codice === item.codice && r.template === item.template ? { ...r, pdfBase64 } : r,
+      ),
+    );
+  }
+
   return (
     <>
       {editing ? (
@@ -330,10 +324,8 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
           onSaved={(pdfBase64) => onEditorSaved(editing.item, pdfBase64)}
         />
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-3)]">
-        <div
-          className={`${PANEL} flex flex-wrap items-center gap-[var(--space-2)] p-[var(--space-2)]`}
-        >
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--color-background)]">
+        <div className="flex h-[42px] shrink-0 items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3">
           <input
             ref={fileRef}
             type="file"
@@ -345,6 +337,10 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
               event.target.value = '';
             }}
           />
+          <div className="flex h-7 w-[200px] items-center gap-[7px] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-2.5 text-[12px] text-[var(--color-text-muted)]">
+            <Search className="h-3.5 w-3.5" aria-hidden />
+            Cerca articolo o EAN...
+          </div>
           <button
             type="button"
             className={BTN_GHOST}
@@ -352,7 +348,11 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
             onClick={() => fileRef.current?.click()}
           >
             <FileUp className="h-4 w-4" aria-hidden />
-            Importa CSV/Excel
+            Importa
+          </button>
+          <button type="button" className={BTN_GHOST}>
+            <Filter className="h-4 w-4" aria-hidden />
+            Filtri
           </button>
           <button type="button" className={BTN_GHOST} disabled={busy !== null} onClick={addRow}>
             <Plus className="h-4 w-4" aria-hidden />
@@ -365,33 +365,32 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
             onClick={() => void describeMissingRows()}
           >
             <Sparkles className="h-4 w-4" aria-hidden />
-            {busy === 'describe'
-              ? `Descrivo ${describingRow === null ? '' : describingRow + 1}`
-              : `Genera descrizioni mancanti (${missingDescriptionIndexes.length})`}
+            {busy === 'describe' ? `Descrivo ${describingRow ?? ''}` : 'Descrizioni mancanti'}
           </button>
-          <div className="ml-auto flex flex-wrap items-center gap-[var(--space-2)]">
-            <label className="flex items-center gap-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-text-secondary)]">
-              Template default
-              <select
-                value={defaultTemplate}
-                onChange={(event) => setDefaultTemplate(event.target.value)}
-                className="h-8 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-2)] text-[var(--text-sm)] shadow-[var(--shadow-inset-soft)]"
-              >
-                <option value="">(per riga / primo)</option>
-                {templates.map((template) => (
-                  <option key={template.id} value={template.name}>
-                    {template.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-text-secondary)]">
+          <div className="ml-auto flex items-center gap-2">
+            <span className="inline-flex items-center rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-[9px] py-1 text-[11.5px] text-[var(--color-text-secondary)]">
+              <b className="mr-1.5 font-mono text-[var(--color-text-primary)]">{rows.length}</b>
+              selezionati
+            </span>
+            <select
+              value={defaultTemplate}
+              onChange={(event) => setDefaultTemplate(event.target.value)}
+              className="hidden h-7 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 text-[12px] text-[var(--color-text-primary)] xl:block"
+            >
+              <option value="">Template default</option>
+              {templates.map((template) => (
+                <option key={template.id} value={template.name}>
+                  {template.name}
+                </option>
+              ))}
+            </select>
+            <label className="hidden items-center gap-2 text-[12px] text-[var(--color-text-secondary)] xl:flex">
               <input
                 type="checkbox"
                 checked={writeToOutput}
                 onChange={(event) => setWriteToOutput(event.target.checked)}
               />
-              Scrivi in output
+              output
             </label>
             <button
               type="button"
@@ -400,121 +399,129 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
               onClick={() => void onGenerate()}
             >
               <Layers className="h-4 w-4" aria-hidden />
-              {busy === 'generate' ? `Genero ${rows.length}…` : `Genera ${rows.length}`}
+              {busy === 'generate' ? `Genero ${rows.length}` : 'Genera PDF selezionati'}
             </button>
           </div>
         </div>
 
-        {error ? (
-          <div className="rounded-[var(--radius-md)] border border-[var(--color-error)]/30 bg-[var(--color-surface)] px-[var(--space-3)] py-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-error)]">
-            {error}
-          </div>
-        ) : null}
-        {notice ? (
-          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-3)] py-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-text-secondary)]">
-            {notice}
+        {error || notice ? (
+          <div className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-[12px]">
+            {error ? <span className="text-[var(--color-error)]">{error}</span> : null}
+            {notice ? <span className="text-[var(--color-text-secondary)]">{notice}</span> : null}
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-soft)]">
-          {rows.length === 0 ? (
-            <div className="flex h-full min-h-[160px] items-center justify-center text-[var(--text-sm)] text-[var(--color-text-muted)]">
-              Importa un CSV/Excel o aggiungi una riga per iniziare.
-            </div>
-          ) : (
-            <table className={GRID_TABLE}>
-              <thead>
-                <tr>
-                  <th className={`${GRID_TH} w-24`}>stato</th>
-                  {columns.map((column) => (
-                    <th key={column} className={GRID_TH}>
-                      {column}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, rowIndex) => (
-                  <tr key={rowIndex} className="hover:bg-[var(--color-surface-hover)]">
-                    <td className={`${GRID_TD} w-24`}>
-                      <div className="flex items-center gap-[var(--space-1)]">
-                        <span className={rowStatus(row).className}>{rowStatus(row).label}</span>
-                        <button
-                          type="button"
-                          className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)] disabled:opacity-40"
-                          onClick={() => void describeRow(rowIndex)}
-                          disabled={busy !== null || !rowNeedsDescription(row)}
-                          aria-label="Genera descrizione riga"
-                          title="Genera descrizione"
-                        >
-                          <Sparkles
-                            className={
-                              describingRow === rowIndex ? 'h-4 w-4 animate-spin' : 'h-4 w-4'
-                            }
-                            aria-hidden
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          className="text-[var(--color-text-muted)] hover:text-[var(--color-error)]"
-                          onClick={() => removeRow(rowIndex)}
-                          aria-label="Elimina riga"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden />
-                        </button>
-                      </div>
-                    </td>
-                    {columns.map((column) => (
-                      <td key={column} className={GRID_TD}>
-                        <input
-                          value={String(row[column] ?? '')}
-                          onChange={(event) => updateCell(rowIndex, column, event.target.value)}
-                          className={`${GRID_INPUT} ${
-                            isNumericColumn(column) ? 'font-mono tabular-nums' : ''
-                          }`}
-                        />
-                      </td>
+        <div className="flex min-h-0 flex-1">
+          <div className="flex min-w-0 flex-[1.35] flex-col overflow-hidden border-r border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="min-h-0 flex-1 overflow-auto">
+              {rows.length === 0 ? (
+                <div className="flex h-full min-h-[160px] items-center justify-center text-[var(--text-sm)] text-[var(--color-text-muted)]">
+                  Importa un CSV/Excel o aggiungi una riga per iniziare.
+                </div>
+              ) : (
+                <table className={GRID_TABLE}>
+                  <thead>
+                    <tr>
+                      <th className={`${GRID_TH} w-[34px]`}>#</th>
+                      <th className={`${GRID_TH} w-[84px]`}>stato</th>
+                      {columns.map((column) => (
+                        <th key={column} className={GRID_TH}>
+                          {column}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, rowIndex) => (
+                      <tr key={rowIndex} className="hover:bg-[var(--color-surface-hover)]">
+                        <td className={`${GRID_TD} w-[34px]`}>
+                          <div className="flex h-[31px] items-center justify-end px-2 font-mono text-[12px] tabular-nums text-[var(--color-text-secondary)]">
+                            {String(rowIndex + 1).padStart(2, '0')}
+                          </div>
+                        </td>
+                        <td className={`${GRID_TD} w-[84px]`}>
+                          <div className="flex h-[31px] items-center gap-1 px-2">
+                            <span className={rowStatus(row).className}>{rowStatus(row).label}</span>
+                            <button
+                              type="button"
+                              className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)] disabled:opacity-40"
+                              onClick={() => void describeRow(rowIndex)}
+                              disabled={busy !== null || !rowNeedsDescription(row)}
+                              aria-label="Genera descrizione riga"
+                              title="Genera descrizione"
+                            >
+                              <Sparkles
+                                className={
+                                  describingRow === rowIndex
+                                    ? 'h-3.5 w-3.5 animate-spin'
+                                    : 'h-3.5 w-3.5'
+                                }
+                                aria-hidden
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              className="text-[var(--color-text-muted)] hover:text-[var(--color-error)]"
+                              onClick={() => removeRow(rowIndex)}
+                              aria-label="Elimina riga"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                            </button>
+                          </div>
+                        </td>
+                        {columns.map((column) => (
+                          <td key={column} className={GRID_TD}>
+                            <input
+                              value={String(row[column] ?? '')}
+                              onChange={(event) => updateCell(rowIndex, column, event.target.value)}
+                              className={`${GRID_INPUT} ${
+                                isNumericColumn(column) ? 'font-mono tabular-nums' : ''
+                              }`}
+                            />
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        {results.length > 0 ? (
-          <div className="flex shrink-0 flex-col gap-[var(--space-3)]">
-            <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-              <span className="text-[var(--text-sm)] font-medium">{results.length} cartelli</span>
-              <button
-                type="button"
-                className={BTN_GHOST}
-                disabled={busy !== null}
-                onClick={() => void onSaveOutput()}
-              >
-                <FolderDown className="h-4 w-4" aria-hidden />
-                Salva in output
-              </button>
-              <button
-                type="button"
-                className={BTN_GHOST}
-                disabled={busy !== null}
-                onClick={() => void onExportZip()}
-              >
-                <Download className="h-4 w-4" aria-hidden />
-                ZIP
-              </button>
-              <button
-                type="button"
-                className={BTN_GHOST}
-                disabled={busy !== null}
-                onClick={() => void onExportMerged()}
-              >
-                <Download className="h-4 w-4" aria-hidden />
-                PDF unito
-              </button>
+                  </tbody>
+                </table>
+              )}
             </div>
-            <div className="grid max-h-[360px] grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-[var(--space-3)] overflow-auto pr-[var(--space-1)]">
+          </div>
+
+          <aside className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-muted)]">
+            <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5">
+              <span className="text-[12px] font-semibold">Anteprime PDF - {results.length}</span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  className={BTN_GHOST}
+                  disabled={busy !== null || results.length === 0}
+                  onClick={() => void onSaveOutput()}
+                >
+                  <FolderDown className="h-4 w-4" aria-hidden />
+                  Output
+                </button>
+                <button
+                  type="button"
+                  className={BTN_GHOST}
+                  disabled={busy !== null || results.length === 0}
+                  onClick={() => void onExportZip()}
+                >
+                  <Download className="h-4 w-4" aria-hidden />
+                  ZIP
+                </button>
+                <button
+                  type="button"
+                  className={BTN_GHOST}
+                  disabled={busy !== null || results.length === 0}
+                  onClick={() => void onExportMerged()}
+                >
+                  <Download className="h-4 w-4" aria-hidden />
+                  PDF unito
+                </button>
+              </div>
+            </div>
+            <div className="grid flex-1 auto-rows-max grid-cols-[repeat(3,minmax(0,1fr))] gap-3 overflow-auto p-3.5">
               {results.map((item, index) => (
                 <ResultCard
                   key={`${item.codice}-${item.template}`}
@@ -523,9 +530,14 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
                   onEdit={() => openEditor(item)}
                 />
               ))}
+              {results.length === 0 ? (
+                <div className="col-span-3 flex min-h-40 items-center justify-center text-[12px] text-[var(--color-text-muted)]">
+                  Genera i PDF per vedere le anteprime.
+                </div>
+              ) : null}
             </div>
-          </div>
-        ) : null}
+          </aside>
+        </div>
       </div>
     </>
   );

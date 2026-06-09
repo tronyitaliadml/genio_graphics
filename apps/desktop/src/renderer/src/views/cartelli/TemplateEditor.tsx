@@ -16,9 +16,10 @@ import {
   selectInitialTemplate,
   updateZone,
   ZONE_TYPES,
+  zoneMetaFor,
 } from './editor-utils';
 import { PdfPreview } from './PdfPreview';
-import { EDITOR_TOOLBAR, INPUT, PANEL, RAIL, RAIL_ITEM } from './styles';
+import { CANVAS_GRID, EDITOR_TOOLBAR, INPUT, RAIL, RAIL_HEAD, RAIL_ITEM } from './styles';
 import { TemplateCanvas } from './TemplateCanvas';
 import { TemplateProperties } from './TemplateProperties';
 
@@ -30,9 +31,9 @@ const FALLBACK_ARTICLE: Article = {
 };
 
 const iconButtonClass =
-  'inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
+  'inline-flex h-[26px] w-[30px] items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
 const commandButtonClass =
-  'inline-flex h-8 items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-3)] text-[var(--text-sm)] font-semibold text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
+  'inline-flex h-[26px] items-center gap-[7px] rounded-[var(--radius-md)] px-2.5 text-[12px] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
 
 function bytesFromBase64(base64: string): Uint8Array {
   const binary = window.atob(base64);
@@ -331,13 +332,17 @@ export function TemplateEditor({
   }
 
   return (
-    <section className={`${PANEL} min-h-0 flex-1 overflow-hidden`}>
-      <div className="grid h-full min-h-0 grid-rows-[auto_1fr]">
-        <div className={EDITOR_TOOLBAR}>
+    <section className="flex min-h-0 flex-1 overflow-hidden">
+      <aside className={`${RAIL} w-[188px] shrink-0`}>
+        <div className={RAIL_HEAD}>
+          <span className="min-w-0 truncate">Zone - template "{draft.name || 'Nuovo'}"</span>
+          <span className="font-mono">{draft.zones.length}</span>
+        </div>
+        <div className="px-2 pb-2">
           <select
             value={draft.id ?? ''}
             onChange={(event) => loadTemplate(event.currentTarget.value)}
-            className={`${INPUT} w-[210px]`}
+            className={INPUT}
           >
             {!templates.some((template) => template.id === draft.id) ? (
               <option value="">Nuovo</option>
@@ -348,189 +353,209 @@ export function TemplateEditor({
               </option>
             ))}
           </select>
-          <input
-            value={draft.name}
-            placeholder="Nome template"
-            onChange={(event) =>
-              mutateDraft((current) => ({ ...current, name: event.currentTarget.value }))
-            }
-            className={`${INPUT} w-[220px]`}
-          />
-          <input
-            value={draft.description}
-            placeholder="Descrizione"
-            onChange={(event) =>
-              mutateDraft((current) => ({ ...current, description: event.currentTarget.value }))
-            }
-            className={`${INPUT} w-[220px]`}
-          />
-          <button type="button" onClick={newTemplate} className={commandButtonClass}>
-            <FilePlus2 className="h-4 w-4" aria-hidden />
-            <span>Nuovo</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void saveTemplate()}
-            disabled={busy}
-            className={commandButtonClass}
-          >
-            <Save className="h-4 w-4" aria-hidden />
-            <span>Salva</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void deleteTemplate()}
-            disabled={busy || draft.id === null}
-            className={commandButtonClass}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden />
-            <span>Elimina</span>
-          </button>
-          <div className="ml-auto flex items-center gap-[var(--space-2)] text-[var(--text-xs)] text-[var(--color-text-muted)]">
-            {dirty ? <span>Modifiche non salvate</span> : null}
-            {message ? <span className="text-[var(--color-success)]">{message}</span> : null}
-            {error ? <span className="text-[var(--color-error)]">{error}</span> : null}
-          </div>
         </div>
-
-        <div className="grid min-h-0 grid-cols-[190px_minmax(0,1fr)_360px]">
-          <aside className={RAIL}>
-            <div className="mb-[var(--space-2)] px-[var(--space-1)] text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
-              Zone
-            </div>
-            <div className="grid gap-[var(--space-1)]">
-              {Object.entries(ZONE_TYPES).map(([type, meta]) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => addZone(type)}
-                  className={RAIL_ITEM}
-                >
-                  <span className="truncate">{meta.label}</span>
-                  <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                </button>
-              ))}
-            </div>
-          </aside>
-
-          <div className="grid min-h-0 grid-rows-[auto_1fr] bg-[var(--color-background)]">
-            <div className={EDITOR_TOOLBAR}>
-              <button
-                type="button"
-                onClick={() => setZoom((current) => Math.max(0.3, current * 0.89))}
-                className={iconButtonClass}
-                aria-label="Riduci zoom"
-              >
-                <Minus className="h-4 w-4" aria-hidden />
-              </button>
-              <span className="w-14 text-center text-[var(--text-xs)] text-[var(--color-text-muted)] tabular-nums">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoom((current) => Math.min(5, current * 1.12))}
-                className={iconButtonClass}
-                aria-label="Aumenta zoom"
-              >
-                <Plus className="h-4 w-4" aria-hidden />
-              </button>
-              <button type="button" onClick={() => setZoom(1)} className={commandButtonClass}>
-                Adatta
-              </button>
-              <span className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
-                {draft.page_width_mm} x {draft.page_height_mm} mm
-              </span>
-            </div>
-            <div
-              ref={scrollRef}
-              className="codesign-scroll-area min-h-0 overflow-auto p-[var(--space-5)]"
+        <div className="flex min-h-0 flex-1 flex-col gap-px overflow-auto px-2">
+          {draft.zones.map((zone, index) => (
+            <button
+              key={zone.id}
+              type="button"
+              onClick={() => {
+                setSelectedId(zone.id);
+                setRightTab('properties');
+              }}
+              className={`${RAIL_ITEM} ${
+                selectedId === zone.id
+                  ? 'bg-[var(--color-accent-soft)] font-semibold text-[var(--color-accent)]'
+                  : ''
+              }`}
             >
-              <div className="flex min-w-max justify-center">
-                <TemplateCanvas
-                  template={draft}
-                  scale={BASE_SCALE * zoom}
-                  selectedId={selectedId}
-                  guide={guide}
-                  onSelect={setSelectedId}
-                  onZoneChange={updateSelectedZone}
-                />
-              </div>
-            </div>
+              <span
+                className={`h-[11px] w-[11px] shrink-0 rounded-[3px] ${
+                  selectedId === zone.id
+                    ? 'bg-[var(--color-accent)]'
+                    : 'bg-[var(--color-text-muted)]'
+                }`}
+              />
+              <span className="min-w-0 flex-1 truncate">{zoneMetaFor(zone.zone_type).label}</span>
+              <span className="font-mono text-[10.5px] text-[var(--color-text-muted)]">
+                {index + 1}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className={`${RAIL_HEAD} border-t border-[var(--color-border)]`}>
+          <span>Aggiungi zona</span>
+        </div>
+        <div className="grid max-h-44 gap-px overflow-auto px-2 pb-2">
+          {Object.entries(ZONE_TYPES).map(([type, meta]) => (
+            <button key={type} type="button" onClick={() => addZone(type)} className={RAIL_ITEM}>
+              <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]" aria-hidden />
+              <span className="truncate">{meta.label}</span>
+            </button>
+          ))}
+        </div>
+      </aside>
+
+      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_268px]">
+        <div ref={scrollRef} className={CANVAS_GRID}>
+          <div className={EDITOR_TOOLBAR}>
+            <button
+              type="button"
+              onClick={() => setZoom((current) => Math.max(0.3, current * 0.89))}
+              className={iconButtonClass}
+              aria-label="Riduci zoom"
+            >
+              <Minus className="h-4 w-4" aria-hidden />
+            </button>
+            <span className="min-w-[46px] px-2 text-center font-mono text-[11.5px] tabular-nums text-[var(--color-text-secondary)]">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((current) => Math.min(5, current * 1.12))}
+              className={iconButtonClass}
+              aria-label="Aumenta zoom"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+            </button>
+            <span className="mx-0.5 h-[18px] w-px bg-[var(--color-border)]" />
+            <button type="button" onClick={() => setZoom(1)} className={commandButtonClass}>
+              Adatta
+            </button>
+            <span className="mx-0.5 h-[18px] w-px bg-[var(--color-border)]" />
+            <button
+              type="button"
+              onClick={() => void generatePreview()}
+              disabled={busy}
+              className="inline-flex h-[26px] items-center gap-[7px] rounded-[var(--radius-md)] border border-transparent bg-[var(--color-accent)] px-2.5 text-[12px] font-semibold text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] disabled:opacity-60"
+            >
+              {busy ? (
+                <RefreshCw className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden />
+              )}
+              Anteprima PDF
+            </button>
           </div>
 
-          <aside className="grid min-h-0 grid-rows-[auto_1fr] border-l border-[var(--color-border)] bg-[var(--color-surface)]">
-            <div className="grid grid-cols-2 border-b border-[var(--color-border)]">
-              <button
-                type="button"
-                onClick={() => setRightTab('properties')}
-                className={
-                  rightTab === 'properties'
-                    ? 'h-10 bg-[var(--color-accent-tint)] text-[var(--color-text-primary)] text-[var(--text-sm)] font-medium'
-                    : 'h-10 text-[var(--color-text-muted)] text-[var(--text-sm)] font-medium hover:bg-[var(--color-surface-hover)]'
-                }
-              >
-                Proprieta
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab('preview')}
-                className={
-                  rightTab === 'preview'
-                    ? 'h-10 bg-[var(--color-accent-tint)] text-[var(--color-text-primary)] text-[var(--text-sm)] font-medium'
-                    : 'h-10 text-[var(--color-text-muted)] text-[var(--text-sm)] font-medium hover:bg-[var(--color-surface-hover)]'
-                }
-              >
-                Anteprima
-              </button>
-            </div>
-            {rightTab === 'properties' ? (
-              <TemplateProperties
-                zone={selectedZone}
-                onChange={updateSelectedZone}
-                onDelete={deleteZone}
-                onDuplicate={duplicateSelectedZone}
-              />
-            ) : (
-              <div className="grid min-h-0 grid-rows-[auto_1fr] gap-[var(--space-3)] p-[var(--space-3)]">
-                <div className="flex gap-[var(--space-2)]">
-                  <select
-                    value={articleIndex}
-                    onChange={(event) => setArticleIndex(Number(event.currentTarget.value))}
-                    className={`${INPUT} min-w-0 flex-1`}
-                  >
-                    {articles.map((article, index) => (
-                      <option key={index} value={index}>
-                        {articleLabel(article, index)}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => void generatePreview()}
-                    disabled={busy}
-                    className={iconButtonClass}
-                    aria-label="Aggiorna anteprima"
-                  >
-                    {busy ? (
-                      <RefreshCw className="h-4 w-4 animate-spin" aria-hidden />
-                    ) : (
-                      <Eye className="h-4 w-4" aria-hidden />
-                    )}
-                  </button>
-                </div>
-                <div className="relative min-h-0 overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-background)] p-[var(--space-3)]">
-                  {previewBytes ? (
-                    <PdfPreview bytes={previewBytes} width={320} />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-[var(--text-sm)] text-[var(--color-text-muted)]">
-                      Anteprima non generata.
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </aside>
+          <div className="flex min-w-max justify-center p-16 pt-24">
+            <TemplateCanvas
+              template={draft}
+              scale={BASE_SCALE * zoom}
+              selectedId={selectedId}
+              guide={guide}
+              onSelect={setSelectedId}
+              onZoneChange={updateSelectedZone}
+            />
+          </div>
         </div>
+
+        <aside className="grid min-h-0 grid-rows-[auto_1fr] border-l border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div className="grid grid-cols-2 border-b border-[var(--color-border)]">
+            <button
+              type="button"
+              onClick={() => setRightTab('properties')}
+              className={
+                rightTab === 'properties'
+                  ? 'h-10 bg-[var(--color-accent-tint)] text-[var(--color-text-primary)] text-[var(--text-sm)] font-medium'
+                  : 'h-10 text-[var(--color-text-muted)] text-[var(--text-sm)] font-medium hover:bg-[var(--color-surface-hover)]'
+              }
+            >
+              Proprieta
+            </button>
+            <button
+              type="button"
+              onClick={() => setRightTab('preview')}
+              className={
+                rightTab === 'preview'
+                  ? 'h-10 bg-[var(--color-accent-tint)] text-[var(--color-text-primary)] text-[var(--text-sm)] font-medium'
+                  : 'h-10 text-[var(--color-text-muted)] text-[var(--text-sm)] font-medium hover:bg-[var(--color-surface-hover)]'
+              }
+            >
+              Anteprima
+            </button>
+          </div>
+
+          {rightTab === 'properties' ? (
+            <TemplateProperties
+              zone={selectedZone}
+              onChange={updateSelectedZone}
+              onDelete={deleteZone}
+              onDuplicate={duplicateSelectedZone}
+            />
+          ) : (
+            <div className="grid min-h-0 grid-rows-[auto_auto_1fr] gap-3 p-3">
+              <div className="flex gap-2">
+                <select
+                  value={articleIndex}
+                  onChange={(event) => setArticleIndex(Number(event.currentTarget.value))}
+                  className={`${INPUT} min-w-0 flex-1`}
+                >
+                  {articles.map((article, index) => (
+                    <option key={index} value={index}>
+                      {articleLabel(article, index)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void generatePreview()}
+                  disabled={busy}
+                  className={iconButtonClass}
+                  aria-label="Aggiorna anteprima"
+                >
+                  {busy ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden />
+                  )}
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  value={draft.name}
+                  placeholder="Nome template"
+                  onChange={(event) =>
+                    mutateDraft((current) => ({ ...current, name: event.currentTarget.value }))
+                  }
+                  className={`${INPUT} col-span-3`}
+                />
+                <button type="button" onClick={newTemplate} className={commandButtonClass}>
+                  <FilePlus2 className="h-4 w-4" aria-hidden />
+                  Nuovo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void saveTemplate()}
+                  disabled={busy}
+                  className={commandButtonClass}
+                >
+                  <Save className="h-4 w-4" aria-hidden />
+                  Salva
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void deleteTemplate()}
+                  disabled={busy || draft.id === null}
+                  className={commandButtonClass}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                  Elimina
+                </button>
+              </div>
+              {dirty || message || error ? (
+                <div className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
+                  {dirty ? <span>Modifiche non salvate. </span> : null}
+                  {message ? <span className="text-[var(--color-success)]">{message}</span> : null}
+                  {error ? <span className="text-[var(--color-error)]">{error}</span> : null}
+                </div>
+              ) : null}
+              <div className="min-h-0 overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-3">
+                <PdfPreview bytes={previewBytes} width={260} />
+              </div>
+            </div>
+          )}
+        </aside>
       </div>
     </section>
   );
