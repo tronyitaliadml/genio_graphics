@@ -14,6 +14,7 @@ import {
 } from '@open-codesign/cartelli-engine';
 import { fetchImageCached, removeBg } from '@open-codesign/cartelli-io';
 import type { FileStore, Json } from '@open-codesign/cartelli-store';
+import { resolveCartelliPath, resolveCartelliSettingsPaths } from './paths';
 
 export interface RuntimeLogger {
   warn(message: string): void;
@@ -231,15 +232,15 @@ export async function buildSharedContext(
   store: FileStore,
   opts: BuildSharedOptions = {},
 ): Promise<SharedContext> {
-  const logosFolder = opts.logosFolder ?? '';
-  const imagesFolder = opts.imagesFolder ?? '';
+  const logosFolder = resolveCartelliPath(opts.logosFolder ?? '');
+  const imagesFolder = resolveCartelliPath(opts.imagesFolder ?? '');
   const [priceBlocks, rateBlocks, bollini, masterMap, fontMap, logoFiles, imageFiles] =
     await Promise.all([
       store.readAll('price_blocks'),
       store.readAll('rate_blocks'),
       store.readAll('bollini'),
       loadMasterMap(store),
-      fontMapFor(store, opts.fontsFolder ?? ''),
+      fontMapFor(store, resolveCartelliPath(opts.fontsFolder ?? '')),
       readDirSafe(logosFolder),
       readDirSafe(imagesFolder),
     ]);
@@ -302,7 +303,7 @@ export async function prepareArticle(
     });
     if (local !== null) out['image_url'] = local;
   } else if (imageUrl) {
-    out['image_url'] = imageUrl;
+    out['image_url'] = resolveCartelliPath(imageUrl);
   }
   const currentImage = stringField(out['image_url']);
   if (
@@ -325,7 +326,7 @@ export async function genPdf(
   article: Article,
   deps: GenPdfDeps,
 ): Promise<Uint8Array> {
-  const settings = deps.settings ?? (await deps.store.readSettings());
+  const settings = resolveCartelliSettingsPaths(deps.settings ?? (await deps.store.readSettings()));
   const shared = await buildSharedContext(deps.store, {
     fontsFolder: settings['fonts_folder'] ?? '',
     logosFolder: settings['logos_folder'] ?? '',
@@ -392,7 +393,7 @@ export async function generateBatch(
   request: GenerateBatchRequest,
   deps: CartelliRuntimeDeps,
 ): Promise<GenerateBatchItem[]> {
-  const settings = await deps.store.readSettings();
+  const settings = resolveCartelliSettingsPaths(await deps.store.readSettings());
   const outputFolder = deps.paths.outputFolder ?? settings['output_folder'] ?? '';
   const templates = await deps.store.readAll('templates');
   const results: GenerateBatchItem[] = [];

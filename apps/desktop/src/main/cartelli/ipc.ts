@@ -31,6 +31,8 @@ import {
   generateDescription,
   genPdf,
   invalidateCartelliRuntimeCache,
+  resolveCartelliPath,
+  resolveCartelliSettingsPaths,
 } from '@open-codesign/cartelli-runtime';
 import { FileStore, type Json, migrateDbToStore } from '@open-codesign/cartelli-store';
 import { complete } from '@open-codesign/providers';
@@ -207,7 +209,7 @@ function toTemplateRecord(raw: Json): TemplateRecord {
 
 async function bootstrap(): Promise<BootstrapResult> {
   const env = await runtimeEnv();
-  const settings = await env.store.readSettings();
+  const settings = resolveCartelliSettingsPaths(await env.store.readSettings());
   const [templates, priceBlocks, rateBlocks, bollini] = await Promise.all([
     env.store.readAll('templates'),
     env.store.readAll('price_blocks'),
@@ -302,7 +304,7 @@ async function masterImport(raw: unknown): Promise<MasterImportResult> {
     CARTELLI_CHANNELS.masterImport,
   );
   const env = await runtimeEnv();
-  const settings = await env.store.readSettings();
+  const settings = resolveCartelliSettingsPaths(await env.store.readSettings());
   const tmp = await writeTempImport(
     asString(r['filename'], 'filename'),
     asString(r['contentBase64'], 'contentBase64'),
@@ -350,7 +352,7 @@ async function generateMany(raw: unknown): Promise<GenerateBatchResult> {
     throw new CodesignError('rows must be an array', ERROR_CODES.IPC_BAD_INPUT);
   }
   const env = await runtimeEnv();
-  const settings = await env.store.readSettings();
+  const settings = resolveCartelliSettingsPaths(await env.store.readSettings());
   const defaultTemplate =
     typeof r['defaultTemplate'] === 'string' ? r['defaultTemplate'] : undefined;
   const results = await generateBatch(
@@ -497,15 +499,18 @@ function safeName(value: string): string {
 async function readAsset(raw: unknown): Promise<ReadFileResult> {
   const r = parsePayload(raw, ['schemaVersion', 'path'], CARTELLI_CHANNELS.readAsset);
   const env = await runtimeEnv();
-  const settings = await env.store.readSettings();
-  const safePath = await assertCartelliAssetAllowed(asString(r['path'], 'path'), [
-    env.uploadsDir,
-    env.cacheDir,
-    settings['logos_folder'] ?? '',
-    settings['images_folder'] ?? '',
-    settings['fonts_folder'] ?? '',
-    settings['output_folder'] ?? '',
-  ]);
+  const settings = resolveCartelliSettingsPaths(await env.store.readSettings());
+  const safePath = await assertCartelliAssetAllowed(
+    resolveCartelliPath(asString(r['path'], 'path')),
+    [
+      env.uploadsDir,
+      env.cacheDir,
+      settings['logos_folder'] ?? '',
+      settings['images_folder'] ?? '',
+      settings['fonts_folder'] ?? '',
+      settings['output_folder'] ?? '',
+    ],
+  );
   return {
     schemaVersion: CARTELLI_IPC_VERSION,
     bytesBase64: (await readFile(safePath)).toString('base64'),
@@ -515,7 +520,7 @@ async function readAsset(raw: unknown): Promise<ReadFileResult> {
 async function readFont(raw: unknown): Promise<ReadFileResult> {
   const r = parsePayload(raw, ['schemaVersion', 'name'], CARTELLI_CHANNELS.readFont);
   const env = await runtimeEnv();
-  const settings = await env.store.readSettings();
+  const settings = resolveCartelliSettingsPaths(await env.store.readSettings());
   const fonts = await listFontFiles(settings['fonts_folder'] ?? '');
   const path = fonts.get(asString(r['name'], 'name'));
   if (path === undefined) {
@@ -564,7 +569,7 @@ async function uploadImage(raw: unknown): Promise<{ schemaVersion: number; path:
 async function savePdfs(raw: unknown): Promise<SavePdfsResult> {
   const items = parseExportItems(raw, CARTELLI_CHANNELS.savePdfs);
   const env = await runtimeEnv();
-  const settings = await env.store.readSettings();
+  const settings = resolveCartelliSettingsPaths(await env.store.readSettings());
   const folder = settings['output_folder'] ?? '';
   if (folder.length === 0) {
     throw new CodesignError('Cartella output non configurata', ERROR_CODES.IPC_BAD_INPUT);
@@ -626,7 +631,7 @@ async function setStoreRoot(
   raw: unknown,
 ): Promise<{ schemaVersion: number; root: string; isDefault: boolean }> {
   const r = parsePayload(raw, ['schemaVersion', 'root'], CARTELLI_CHANNELS.setStoreRoot);
-  const root = asString(r['root'], 'root').trim();
+  const root = resolveCartelliPath(asString(r['root'], 'root')).trim();
   const current = await readConfig();
   const next = {
     version: 3 as const,
@@ -647,7 +652,7 @@ async function setStoreRoot(
 
 async function migrateDatabase(raw: unknown): Promise<MigrateDbResult> {
   const r = parsePayload(raw, ['schemaVersion', 'dbPath'], CARTELLI_CHANNELS.migrateDb);
-  const dbPath = asString(r['dbPath'], 'dbPath').trim();
+  const dbPath = resolveCartelliPath(asString(r['dbPath'], 'dbPath')).trim();
   if (dbPath.length === 0) {
     throw new CodesignError('dbPath must be a non-empty string', ERROR_CODES.IPC_BAD_INPUT);
   }
