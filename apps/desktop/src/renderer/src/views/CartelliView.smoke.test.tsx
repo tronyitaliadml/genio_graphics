@@ -62,6 +62,7 @@ const bootstrap: BootstrapResult = {
   },
   previewArticles: [{ codice_prodotto: 'SMOKE-1', titolo: 'Smoke product' }],
   fontsAvailable: [],
+  aiPromptDefaults: { systemPrompt: 'sys', categoryGuidelines: 'cat' },
 };
 
 function pdfBase64(): string {

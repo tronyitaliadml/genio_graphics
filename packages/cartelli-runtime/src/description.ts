@@ -213,9 +213,11 @@ function attrsFrom(tag: string): Record<string, string> {
   return attrs;
 }
 
+// A real EAN/UPC/GTIN is 8–14 digits. A product/model code (e.g. UE75U7000FUXZT)
+// is NOT an EAN: reducing it to its digits ("75") would build a bogus Icecat URL.
 export function icecatXmlUrlFromEan(ean: string | null | undefined): string | null {
   const cleanEan = String(ean ?? '').replace(/\D/gu, '');
-  if (cleanEan.length === 0) return null;
+  if (cleanEan.length < 8 || cleanEan.length > 14) return null;
   return `https://data.icecat.biz/xml_s3/xml_server3.cgi?ean_upc=${cleanEan};lang=it;output=productxml`;
 }
 
@@ -365,7 +367,8 @@ function sourceUrlFor(record: Json): string | null {
     const xml = xmlLikeIcecatUrl(icecat);
     if (xml !== null) return xml;
   }
-  return icecatXmlUrlFromEan(stringField(record, ['ean', 'codice_prodotto', 'codice']));
+  // EAN only from the dedicated EAN column — the internal product code is NOT an EAN.
+  return icecatXmlUrlFromEan(stringField(record, ['ean']));
 }
 
 export async function generateDescription(
@@ -400,7 +403,7 @@ export async function generateDescription(
   }
   const xmlText = await fetchText(sourceUrl, headers);
   const facts = extractIcecatContext(xmlText);
-  const ean = stringField(product, ['ean', 'codice_prodotto', 'codice']);
+  const ean = stringField(product, ['ean']);
   const description = stringField(product, ['description', 'descrizione', 'titolo']);
   if (description.length > 0) facts.unshift(`Descrizione master: ${description}`);
   if (ean.length > 0) facts.unshift(`EAN: ${ean}`);

@@ -154,11 +154,19 @@ export function BlockCanvas({
                 align={el.align ?? 'left'}
                 fontFamily={fontFamilyFor(el.font_name)}
                 fontSize={fontPx}
-                fontStyle={el.bold ? 'bold' : 'normal'}
+                fontStyle={
+                  `${el.bold ? 'bold' : ''} ${el.italic ? 'italic' : ''}`.trim() || 'normal'
+                }
                 fill={el.color ?? '#000000'}
                 stroke={strokeW > 0 ? (el.stroke_color ?? '#ffffff') : ''}
                 strokeWidth={strokeW}
                 fillAfterStrokeEnabled={strokeW > 0}
+                shadowEnabled={Boolean(el.shadow_enabled)}
+                shadowColor={el.shadow_color ?? '#000000'}
+                shadowBlur={(el.shadow_blur ?? 0) * scale}
+                shadowOffsetX={(el.shadow_dx ?? 0) * scale}
+                shadowOffsetY={(el.shadow_dy ?? 0) * scale}
+                shadowOpacity={el.shadow_opacity ?? 0.35}
                 lineJoin="round"
                 listening={false}
               />

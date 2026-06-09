@@ -53,6 +53,13 @@ describe('parseDescriptionPayload', () => {
   });
 });
 
+describe('icecatXmlUrlFromEan', () => {
+  it('rejects model codes that only contain a few digits', () => {
+    expect(icecatXmlUrlFromEan('UE75U7000FUXZT')).toBeNull();
+    expect(icecatXmlUrlFromEan('75')).toBeNull();
+  });
+});
+
 describe('generateDescription', () => {
   it('builds the Icecat URL from master EAN and maps LLM JSON to cartelli fields', async () => {
     const root = await mkdtemp(join(tmpdir(), 'cartelli-description-'));
@@ -60,13 +67,14 @@ describe('generateDescription', () => {
     await store.init();
     await store.writeMaster([
       {
-        codice_prodotto: '8001234567890',
+        codice_prodotto: 'TV-1',
+        ean: '8001234567890',
         description: 'Notebook test',
       },
     ]);
 
     const seenPrompts: string[] = [];
-    const result = await generateDescription('8001234567890', {
+    const result = await generateDescription('TV-1', {
       store,
       fetchText: async (url) => {
         expect(url).toBe(icecatXmlUrlFromEan('8001234567890'));
@@ -86,7 +94,8 @@ describe('generateDescription', () => {
       },
     });
 
-    expect(seenPrompts[0]).toContain('Codice interno: 8001234567890');
+    expect(seenPrompts[0]).toContain('Codice interno: TV-1');
+    expect(seenPrompts[0]).toContain('EAN: 8001234567890');
     expect(result).toEqual({
       description:
         '- Processore AMD Ryzen 7 7730U\n- AMD Radeon Graphics\n- Risoluzione 1920 x 1080',
@@ -94,5 +103,27 @@ describe('generateDescription', () => {
       confidence: 'alta',
       source_url: icecatXmlUrlFromEan('8001234567890'),
     });
+  });
+
+  it('does not use the internal product code as an EAN fallback', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cartelli-description-'));
+    const store = new FileStore(root);
+    await store.init();
+    await store.writeMaster([
+      {
+        codice_prodotto: 'UE75U7000FUXZT',
+        description: 'TV Samsung',
+      },
+    ]);
+
+    await expect(
+      generateDescription('UE75U7000FUXZT', {
+        store,
+        fetchText: async () => {
+          throw new Error('fetch should not be called');
+        },
+        callLlm: async () => ({}),
+      }),
+    ).rejects.toThrow('Il prodotto non ha link Icecat o EAN configurato nel master.');
   });
 });

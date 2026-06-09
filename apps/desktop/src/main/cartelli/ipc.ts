@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import {
   type Article,
   type BatchRow,
@@ -26,6 +26,8 @@ import {
 } from '@open-codesign/cartelli-engine';
 import { importRows } from '@open-codesign/cartelli-io';
 import {
+  DEFAULT_CATEGORY_GUIDELINES,
+  DEFAULT_SYSTEM_PROMPT,
   ensureRuntimeDirs,
   generateBatch,
   generateDescription,
@@ -230,6 +232,10 @@ async function bootstrap(): Promise<BootstrapResult> {
     settings: { ...settings, cartelli_store_root: env.storeRoot },
     previewArticles: parsePreviewArticles(settings['preview_articles_json']),
     fontsAvailable: fontsFolder.length > 0 ? await listFontNames(fontsFolder) : [],
+    aiPromptDefaults: {
+      systemPrompt: DEFAULT_SYSTEM_PROMPT,
+      categoryGuidelines: DEFAULT_CATEGORY_GUIDELINES,
+    },
   };
 }
 
@@ -311,13 +317,35 @@ async function masterImport(raw: unknown): Promise<MasterImportResult> {
     'cartelli_master',
   );
   try {
-    const codeKey = settings['master_map_codice'] ?? 'codice_prodotto';
-    const catKey = settings['master_map_categoria'] ?? 'categoria';
-    const imageKey = settings['master_map_image_url'] ?? 'image_url';
     const rows = (await importRows(tmp)).map((row) => ({
-      codice_prodotto: row[codeKey] ?? row['codice_prodotto'] ?? row['codice'] ?? '',
-      categoria: row[catKey] ?? '',
-      image_url: row[imageKey] ?? '',
+      codice_prodotto: pickField(row, settings['master_map_codice'], [
+        'codice_prodotto',
+        'codice',
+        'cod',
+        'codicearticolo',
+        'codice articolo',
+      ]),
+      categoria: pickField(row, settings['master_map_categoria'], ['categoria']),
+      image_url: pickField(row, settings['master_map_image_url'], ['image_url', 'url', 'immagine']),
+      ean: pickField(row, settings['master_map_ean'], ['ean', 'ean13', 'barcode', 'codice_ean']),
+      icecat: pickField(row, settings['master_map_icecat'], ['icecat']),
+      icecat_url: pickField(row, settings['master_map_icecat_url'], [
+        'link icecat',
+        'icecat url',
+        'url icecat',
+        'link icecat xml',
+        'icecat_url',
+        'link_icecat',
+      ]),
+      ecat: pickField(row, settings['master_map_ecat'], ['ecat']),
+      descrizione: pickField(row, settings['master_map_descrizione'], [
+        'descrizione',
+        'descr',
+        'descrizioneart',
+        'descrizione art',
+        'description',
+      ]),
+      marca: pickField(row, settings['master_map_marca'], ['marca', 'brand']),
       extra: row,
     }));
     await env.store.writeMaster(rows);
@@ -325,6 +353,35 @@ async function masterImport(raw: unknown): Promise<MasterImportResult> {
   } finally {
     await rm(tmp, { force: true });
   }
+}
+
+// Resolve a master column by its configured mapping first, then by a list of
+// case-insensitive aliases (mirrors the menabò MASTER_ALIASES). Empty cells fall
+// through so a blank mapped column still tries the aliases.
+function pickField(
+  row: Record<string, string>,
+  mapped: string | undefined,
+  aliases: readonly string[],
+): string {
+  if (mapped !== undefined && mapped.length > 0) {
+    const direct = row[mapped];
+    if (direct != null && String(direct).trim().length > 0) return String(direct).trim();
+  }
+  for (const alias of aliases) {
+    for (const [key, value] of Object.entries(row)) {
+      if (
+        normalizeMasterHeader(key) === normalizeMasterHeader(alias) &&
+        String(value).trim().length > 0
+      ) {
+        return String(value).trim();
+      }
+    }
+  }
+  return '';
+}
+
+function normalizeMasterHeader(value: string): string {
+  return value.trim().toUpperCase().replace(/_/gu, ' ');
 }
 
 async function generateOne(raw: unknown): Promise<GenerateResult> {
@@ -416,7 +473,8 @@ async function describeProduct(raw: unknown): Promise<DescribeResult> {
           ERROR_CODES.CONFIG_MISSING,
         );
       }
-      const modelId = (settings['ai_model'] ?? cfg.activeModel).trim();
+      const modelOverride = (settings['ai_model'] ?? '').trim();
+      const modelId = modelOverride.length > 0 ? modelOverride : cfg.activeModel.trim();
       if (modelId.length === 0 || cfg.activeProvider.length === 0) {
         throw new CodesignError(
           'Configura un provider AI prima di generare descrizioni.',
@@ -500,6 +558,17 @@ async function readAsset(raw: unknown): Promise<ReadFileResult> {
   const r = parsePayload(raw, ['schemaVersion', 'path'], CARTELLI_CHANNELS.readAsset);
   const env = await runtimeEnv();
   const settings = resolveCartelliSettingsPaths(await env.store.readSettings());
+  // Also allow the folders that hold price/rate block backgrounds, so the editor
+  // canvas can render those PNGs (paths come from the app's own catalog, not the
+  // renderer, so this stays scoped to app-known locations).
+  const [priceBlocks, rateBlocks] = await Promise.all([
+    env.store.readAll('price_blocks'),
+    env.store.readAll('rate_blocks'),
+  ]);
+  const blockDirs = [...priceBlocks, ...rateBlocks]
+    .map((block) => String(block['background_png_path'] ?? '').trim())
+    .filter((value) => value.length > 0)
+    .map((value) => dirname(resolveCartelliPath(value)));
   const safePath = await assertCartelliAssetAllowed(
     resolveCartelliPath(asString(r['path'], 'path')),
     [
@@ -509,6 +578,7 @@ async function readAsset(raw: unknown): Promise<ReadFileResult> {
       settings['images_folder'] ?? '',
       settings['fonts_folder'] ?? '',
       settings['output_folder'] ?? '',
+      ...blockDirs,
     ],
   );
   return {

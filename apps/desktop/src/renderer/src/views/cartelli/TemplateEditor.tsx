@@ -75,7 +75,12 @@ export function TemplateEditor({
   const clipboardRef = useRef<EditorZone | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const articles = previewArticles.length > 0 ? previewArticles : [FALLBACK_ARTICLE];
+  // Memoized so it keeps a stable reference: otherwise a fresh array every render
+  // would make generatePreview (and its auto-refresh effect) re-run continuously.
+  const articles = useMemo(
+    () => (previewArticles.length > 0 ? previewArticles : [FALLBACK_ARTICLE]),
+    [previewArticles],
+  );
   const selectedZone = useMemo(
     () => draft.zones.find((zone) => zone.id === selectedId) ?? null,
     [draft.zones, selectedId],

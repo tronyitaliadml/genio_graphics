@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FileStore } from '@open-codesign/cartelli-store';
@@ -88,6 +88,29 @@ describe('generateBatch', () => {
         .slice(0, 4)
         .toString(),
     ).toBe('%PDF');
+  });
+
+  it('keeps distinct layouts and unique filenames for the same codice', async () => {
+    await writeMinimalTemplate(); // DEFAULT (id 1)
+    await writeMinimalTemplate('ALT'); // ALT (id 2)
+    const out = join(root, 'out');
+    await mkdir(out, { recursive: true });
+
+    const results = await generateBatch(
+      {
+        rows: [
+          { codice_prodotto: 'A1', titolo: 'Uno', layout: 'DEFAULT' },
+          { codice_prodotto: 'A1', titolo: 'Uno', template: 'alt' }, // alias + case-insensitive
+        ],
+        writeToOutput: true,
+      },
+      { store, paths: { cacheDir: join(root, 'cache'), outputFolder: out } },
+    );
+
+    expect(results.map((item) => item.template)).toEqual(['DEFAULT', 'ALT']);
+    const savedPaths = results.map((item) => item.savedPath);
+    expect(savedPaths.every((p) => p !== null)).toBe(true);
+    expect(new Set(savedPaths).size).toBe(2);
   });
 
   it('applies geometry and internal overrides from article memory', async () => {

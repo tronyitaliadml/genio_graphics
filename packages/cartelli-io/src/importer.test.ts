@@ -65,6 +65,60 @@ async function writeXlsxWithRelationshipFirstSheetAndDate(filePath: string): Pro
   await writeFile(filePath, bytes);
 }
 
+async function writeXlsxWithEmptyMiddleCells(filePath: string): Promise<void> {
+  const zip = new JSZip();
+  zip.file(
+    '[Content_Types].xml',
+    '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>',
+  );
+  zip.file(
+    'xl/workbook.xml',
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="Import" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  );
+  zip.file(
+    'xl/_rels/workbook.xml.rels',
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  );
+  zip.file(
+    'xl/sharedStrings.xml',
+    '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>codice_prodotto</t></si><si><t>bullet_point</t></si><si><t>flash</t></si><si><t>prezzo_iniziale</t></si><si><t>LG-1</t></si><si><t>12,90</t></si></sst>',
+  );
+  // Data row has NO `r` refs and uses self-closing empty cells for bullet_point + flash.
+  // The price must stay in prezzo_iniziale, not shift into bullet_point.
+  zip.file(
+    'xl/worksheets/sheet1.xml',
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c></row><row r="2"><c t="s"><v>4</v></c><c/><c/><c t="s"><v>5</v></c></row></sheetData></worksheet>',
+  );
+  const bytes = await zip.generateAsync({ type: 'uint8array' });
+  await writeFile(filePath, bytes);
+}
+
+async function writeXlsxWithFloatNoise(filePath: string): Promise<void> {
+  const zip = new JSZip();
+  zip.file(
+    '[Content_Types].xml',
+    '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>',
+  );
+  zip.file(
+    'xl/workbook.xml',
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="Import" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  );
+  zip.file(
+    'xl/_rels/workbook.xml.rels',
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  );
+  zip.file(
+    'xl/sharedStrings.xml',
+    '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>codice_prodotto</t></si><si><t>prezzo_iniziale</t></si><si><t>LG-NOISE</t></si></sst>',
+  );
+  zip.file(
+    'xl/worksheets/sheet1.xml',
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>599.9500000000000</v></c></row></sheetData></worksheet>',
+  );
+  const bytes = await zip.generateAsync({ type: 'uint8array' });
+  await writeFile(filePath, bytes);
+}
+
 describe('importRows', () => {
   it('imports CSV rows as strings with trimmed headers', async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'cartelli-import-'));
@@ -87,6 +141,26 @@ describe('importRows', () => {
 
     await expect(importRows(filePath)).resolves.toEqual([
       { codice_prodotto: 'LG-WM1234', titolo: 'Lavatrice LG' },
+    ]);
+  });
+
+  it('keeps empty middle cells aligned (price does not shift into bullets)', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'cartelli-import-'));
+    const filePath = path.join(root, 'import.xlsx');
+    await writeXlsxWithEmptyMiddleCells(filePath);
+
+    await expect(importRows(filePath)).resolves.toEqual([
+      { codice_prodotto: 'LG-1', bullet_point: '', flash: '', prezzo_iniziale: '12,90' },
+    ]);
+  });
+
+  it('strips floating-point noise from numeric cells (599.9500000000000 -> 599.95)', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'cartelli-import-'));
+    const filePath = path.join(root, 'import.xlsx');
+    await writeXlsxWithFloatNoise(filePath);
+
+    await expect(importRows(filePath)).resolves.toEqual([
+      { codice_prodotto: 'LG-NOISE', prezzo_iniziale: '599.95' },
     ]);
   });
 

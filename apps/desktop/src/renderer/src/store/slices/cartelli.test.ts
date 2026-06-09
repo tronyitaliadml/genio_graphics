@@ -28,6 +28,7 @@ const bootstrap: BootstrapResult = {
   },
   previewArticles: [{ codice_prodotto: 'ABC' }],
   fontsAvailable: ['Inter'],
+  aiPromptDefaults: { systemPrompt: 'sys', categoryGuidelines: 'cat' },
 };
 
 describe('projectCartelliBootstrap', () => {

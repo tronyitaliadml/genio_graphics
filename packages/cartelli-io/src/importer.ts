@@ -197,6 +197,16 @@ function formatExcelDateSerial(value: string): string {
   return `${day}/${month}/${year}`;
 }
 
+// Excel stores some numbers with floating-point noise (e.g. 599.9500000000000
+// from a formula). Plain numbers with 5+ decimal places get collapsed back to a
+// clean value; integers, codes and short decimals are left untouched.
+function cleanFloatNoise(value: string): string {
+  if (!/^-?\d+\.\d{5,}$/.test(value)) return value;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return value;
+  return String(Math.round(n * 1e6) / 1e6);
+}
+
 function cellValue(
   attrs: string,
   body: string,
@@ -217,7 +227,7 @@ function cellValue(
     if ((type === null || type === 'n') && dateStyleIndexes.has(styleIndex)) {
       return formatExcelDateSerial(value);
     }
-    return value;
+    return cleanFloatNoise(value);
   }
   return localElementContents(body, 't').map(xmlTextContent).join('');
 }
@@ -289,7 +299,11 @@ function worksheetRows(
   for (const rowMatch of xml.matchAll(rowRe)) {
     const rowXml = rowMatch[1] ?? '';
     const cells: string[] = [];
-    const cellRe = /<c\b([^>]*)>([\s\S]*?)<\/c>/gi;
+    // Match BOTH a full cell (<c ...>...</c>) AND an empty self-closing cell (<c .../>).
+    // Empty self-closing cells must still advance the sequential index, otherwise rows
+    // without an explicit `r` ref shift later columns left (e.g. an empty bullet/flash
+    // pushes the price into the bullet column).
+    const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/gi;
     let sequentialIndex = 0;
     for (const cellMatch of rowXml.matchAll(cellRe)) {
       const attrs = cellMatch[1] ?? '';

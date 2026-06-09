@@ -21,7 +21,7 @@ export const noDragStyle = { WebkitAppRegion: 'no-drag' } as CSSProperties;
 const HUB_TABS: HubTab[] = ['recent', 'all', 'examples', 'resources'];
 
 const topbarButtonClass =
-  'inline-flex h-9 items-center rounded-[var(--radius-sm)] px-[var(--space-2_5)] text-[var(--text-sm)] leading-none whitespace-nowrap transition-colors duration-[var(--duration-faster)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]';
+  'inline-flex h-8 items-center rounded-[var(--radius-sm)] px-[var(--space-2_5)] text-[var(--text-sm)] leading-none whitespace-nowrap transition-colors duration-[var(--duration-faster)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]';
 
 export function TopBar() {
   const t = useT();
@@ -46,22 +46,22 @@ export function TopBar() {
 
   return (
     <header
-      className="h-[var(--size-titlebar-height)] shrink-0 flex items-center gap-[var(--space-3)] pr-[var(--space-5)] select-none"
+      className="h-[var(--size-titlebar-height)] shrink-0 flex items-center gap-[var(--space-3)] pr-[var(--space-4)] select-none"
       style={{
         ...dragStyle,
         paddingLeft: 'var(--size-titlebar-pad-left)',
-        borderBottom: '1px solid oklch(0.22 0.025 50 / 0.08)',
-        background: 'var(--color-background)',
+        borderBottom: '1px solid var(--color-border)',
+        background: 'var(--color-background-secondary)',
       }}
     >
-      <div className="flex items-center gap-[var(--space-6)] min-w-0 h-full">
+      <div className="flex items-center gap-[var(--space-4)] min-w-0 h-full">
         <div className="shrink-0">
           <Wordmark badge={`v${__APP_VERSION__}`} size="titlebar" />
         </div>
 
         {view === 'settings' ? (
           <div className="flex items-center gap-[var(--space-2)] min-w-0">
-            <span style={{ color: 'oklch(0.22 0.025 50 / 0.2)' }}>/</span>
+            <span className="text-[var(--color-text-muted)]">/</span>
             <button
               type="button"
               onClick={() => setView(previousView === 'settings' ? 'hub' : previousView)}
@@ -131,7 +131,7 @@ export function TopBar() {
           </nav>
         ) : (
           <div className="flex items-center gap-[var(--space-2)] min-w-0">
-            <span style={{ color: 'oklch(0.22 0.025 50 / 0.2)' }}>/</span>
+            <span className="text-[var(--color-text-muted)]">/</span>
             <button
               type="button"
               onClick={() => setView('hub')}

@@ -25,7 +25,7 @@ vi.mock('@open-codesign/ui', () => ({
       {props.children}
     </button>
   ),
-  Wordmark: () => <div>Open CoDesign</div>,
+  Wordmark: () => <div>Genio</div>,
 }));
 
 vi.mock('./LanguageToggle', () => ({

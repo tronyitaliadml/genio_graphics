@@ -6,9 +6,10 @@ import type {
   Zone,
 } from '@open-codesign/cartelli-engine';
 import { ImageUp, Plus, Save, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BlockCanvas } from './BlockCanvas';
 import { base64ToBytes, fileToBase64 } from './browser-io';
+import { ColorField } from './ColorField';
 import { PdfPreview } from './PdfPreview';
 import {
   BTN_DANGER,
@@ -77,6 +78,13 @@ interface BlockForm {
   elements: BlockElement[];
 }
 
+function cloneBlockForm(form: BlockForm): BlockForm {
+  return {
+    ...form,
+    elements: form.elements.map((element) => ({ ...element })),
+  };
+}
+
 function newElement(): BlockElement {
   return {
     field: 'prezzo_scontato_int',
@@ -93,6 +101,12 @@ function newElement(): BlockElement {
     italic: false,
     stroke_width: 0,
     stroke_color: '#ffffff',
+    shadow_enabled: false,
+    shadow_dx: 1,
+    shadow_dy: 1,
+    shadow_blur: 2,
+    shadow_color: '#000000',
+    shadow_opacity: 0.35,
     z_index: 0,
   };
 }
@@ -140,10 +154,11 @@ function buildPreview(
 interface BlocchiTabProps {
   priceBlocks: Record<string, PriceBlockRecord>;
   rateBlocks: Record<string, RateBlockRecord>;
+  fontsAvailable: string[];
   onReload: () => Promise<void>;
 }
 
-export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProps) {
+export function BlocchiTab({ priceBlocks, rateBlocks, fontsAvailable, onReload }: BlocchiTabProps) {
   const [kind, setKind] = useState<BlockKind>('price');
   const [form, setForm] = useState<BlockForm | null>(null);
   const [selIdx, setSelIdx] = useState<number | null>(null);
@@ -153,15 +168,45 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const clipboardRef = useRef<BlockElement | null>(null);
+  const historyRef = useRef<BlockForm[]>([]);
   const api = window.codesign?.cartelli;
 
   const blocks = kind === 'price' ? priceBlocks : rateBlocks;
   const fields = kind === 'price' ? PRICE_FIELDS : RATE_FIELDS;
   const values = kind === 'price' ? PRICE_VALUES : RATE_VALUES;
+  const fontOptions = (() => {
+    const set = new Set<string>(['Helvetica', ...fontsAvailable]);
+    for (const el of form?.elements ?? []) if (el.font_name) set.add(el.font_name);
+    return Array.from(set);
+  })();
 
   function fail(err: unknown): void {
     setError(err instanceof Error ? err.message : String(err));
   }
+
+  const pushHistory = useCallback((snapshot: BlockForm): void => {
+    historyRef.current.push(cloneBlockForm(snapshot));
+    if (historyRef.current.length > 50) historyRef.current.shift();
+  }, []);
+
+  function updateForm(mutator: (current: BlockForm) => BlockForm): void {
+    setForm((current) => {
+      if (!current) return current;
+      pushHistory(current);
+      return mutator(current);
+    });
+  }
+
+  const undo = useCallback((): void => {
+    const previous = historyRef.current.pop();
+    if (!previous) return;
+    setForm(previous);
+    setSelIdx((idx) => {
+      if (idx === null) return null;
+      return idx >= previous.elements.length ? null : idx;
+    });
+  }, []);
 
   // Load background PNG as a data URL via the asset-read IPC channel.
   useEffect(() => {
@@ -197,16 +242,49 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Arrow nudge + delete for the selected element.
+  // Selected-element shortcuts: arrows (Shift ×5), Delete, Ctrl/Cmd C / V / D.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (selIdx === null) return;
+      if (!form) return;
       const key = event.key.toLowerCase();
+      if (event.ctrlKey || event.metaKey) {
+        if (key === 'z') {
+          event.preventDefault();
+          undo();
+          return;
+        }
+        if (key === 'c' && selIdx !== null) {
+          event.preventDefault();
+          clipboardRef.current = form.elements[selIdx] ?? null;
+          return;
+        }
+        if (key === 'v' || key === 'd') {
+          const src =
+            key === 'v'
+              ? clipboardRef.current
+              : selIdx !== null
+                ? (form.elements[selIdx] ?? null)
+                : null;
+          if (!src) return;
+          event.preventDefault();
+          const copy: BlockElement = {
+            ...src,
+            x_mm: (Number(src.x_mm) || 0) + 3,
+            y_mm: (Number(src.y_mm) || 0) + 3,
+          };
+          pushHistory(form);
+          setForm({ ...form, elements: [...form.elements, copy] });
+          setSelIdx(form.elements.length);
+        }
+        return;
+      }
+      if (selIdx === null) return;
       if (key === 'delete' || key === 'backspace') {
         event.preventDefault();
-        setForm((f) => (f ? { ...f, elements: f.elements.filter((_, j) => j !== selIdx) } : f));
+        pushHistory(form);
+        setForm({ ...form, elements: form.elements.filter((_, j) => j !== selIdx) });
         setSelIdx(null);
         return;
       }
@@ -220,25 +298,23 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
       const move = delta[key];
       if (!move) return;
       event.preventDefault();
-      setForm((f) =>
-        f
-          ? {
-              ...f,
-              elements: f.elements.map((el, j) =>
-                j === selIdx ? { ...el, [move[0]]: (Number(el[move[0]] ?? 0) || 0) + move[1] } : el,
-              ),
-            }
-          : f,
-      );
+      pushHistory(form);
+      setForm({
+        ...form,
+        elements: form.elements.map((el, j) =>
+          j === selIdx ? { ...el, [move[0]]: (Number(el[move[0]] ?? 0) || 0) + move[1] } : el,
+        ),
+      });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selIdx]);
+  }, [selIdx, form, pushHistory, undo]);
 
   function loadBlock(record: PriceBlockRecord | RateBlockRecord): void {
     setSelIdx(null);
     setBytes(null);
     setError(null);
+    historyRef.current = [];
     let elements: BlockElement[] = [];
     try {
       const parsed = JSON.parse(record.elements_json ?? '[]');
@@ -259,6 +335,7 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
     setSelIdx(null);
     setBytes(null);
     setError(null);
+    historyRef.current = [];
     setForm({
       keyword: '',
       bg_w_mm: 150,
@@ -269,14 +346,30 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
   }
 
   function setField<K extends keyof BlockForm>(key: K, value: BlockForm[K]): void {
-    setForm((f) => (f ? { ...f, [key]: value } : f));
+    updateForm((current) => ({ ...current, [key]: value }));
   }
   function patchElement(index: number, patch: Partial<BlockElement>): void {
-    setForm((f) =>
-      f
-        ? { ...f, elements: f.elements.map((el, j) => (j === index ? { ...el, ...patch } : el)) }
-        : f,
-    );
+    updateForm((current) => ({
+      ...current,
+      elements: current.elements.map((el, j) => (j === index ? { ...el, ...patch } : el)),
+    }));
+  }
+
+  function deleteElement(index: number): void {
+    updateForm((current) => ({
+      ...current,
+      elements: current.elements.filter((_, j) => j !== index),
+    }));
+    setSelIdx((idx) => {
+      if (idx === null) return null;
+      if (idx === index) return null;
+      return idx > index ? idx - 1 : idx;
+    });
+  }
+
+  function addElement(): void {
+    updateForm((current) => ({ ...current, elements: [...current.elements, newElement()] }));
+    setSelIdx((idx) => idx ?? null);
   }
 
   async function persist(silent: boolean): Promise<boolean> {
@@ -493,6 +586,14 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
               />
             </div>
 
+            {selIdx !== null && form.elements[selIdx] ? (
+              <ElementProperties
+                element={form.elements[selIdx]}
+                fonts={fontOptions}
+                onPatch={(patch) => patchElement(selIdx, patch)}
+              />
+            ) : null}
+
             <div className="max-h-[34%] overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-soft)]">
               <table className={GRID_TABLE}>
                 <thead>
@@ -514,18 +615,30 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                       className={selIdx === index ? 'bg-[var(--color-accent-soft)]' : ''}
                     >
                       <td className={GRID_TD}>
-                        <select
-                          className={`${INPUT} h-7 w-32`}
-                          value={el.field ?? ''}
-                          onChange={(event) => patchElement(index, { field: event.target.value })}
-                        >
-                          {fields.map((f) => (
-                            <option key={f} value={f}>
-                              {f}
-                            </option>
-                          ))}
-                          <option value="">(testo fisso)</option>
-                        </select>
+                        <div className="flex items-center gap-1">
+                          <select
+                            className={`${INPUT} h-7 w-32`}
+                            value={el.field ?? ''}
+                            onChange={(event) => patchElement(index, { field: event.target.value })}
+                          >
+                            {fields.map((f) => (
+                              <option key={f} value={f}>
+                                {f}
+                              </option>
+                            ))}
+                            <option value="">(testo fisso)</option>
+                          </select>
+                          {(el.field ?? '') === '' ? (
+                            <input
+                              className={`${INPUT} h-7 w-28`}
+                              placeholder="testo fisso…"
+                              value={el.static_text ?? ''}
+                              onChange={(event) =>
+                                patchElement(index, { static_text: event.target.value })
+                              }
+                            />
+                          ) : null}
+                        </div>
                       </td>
                       {(['x_mm', 'y_mm', 'w_mm', 'h_mm', 'font_size'] as const).map((prop) => (
                         <td key={prop} className={GRID_TD}>
@@ -540,12 +653,12 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                         </td>
                       ))}
                       <td className={GRID_TD}>
-                        <input
-                          type="color"
-                          className="h-7 w-9"
-                          value={el.color ?? '#000000'}
-                          onChange={(event) => patchElement(index, { color: event.target.value })}
-                        />
+                        <div className="px-1">
+                          <ColorField
+                            value={el.color ?? '#000000'}
+                            onChange={(hex) => patchElement(index, { color: hex })}
+                          />
+                        </div>
                       </td>
                       <td className={GRID_TD}>
                         <select
@@ -573,11 +686,7 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                         <button
                           type="button"
                           className="text-[var(--color-text-muted)] hover:text-[var(--color-error)]"
-                          onClick={() =>
-                            setForm((f) =>
-                              f ? { ...f, elements: f.elements.filter((_, j) => j !== index) } : f,
-                            )
-                          }
+                          onClick={() => deleteElement(index)}
                           aria-label="Elimina elemento"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -588,13 +697,7 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                 </tbody>
               </table>
               <div className="flex flex-wrap gap-[var(--space-2)] p-[var(--space-2)]">
-                <button
-                  type="button"
-                  className={BTN_GHOST}
-                  onClick={() =>
-                    setForm((f) => (f ? { ...f, elements: [...f.elements, newElement()] } : f))
-                  }
-                >
+                <button type="button" className={BTN_GHOST} onClick={addElement}>
                   <Plus className="h-4 w-4" aria-hidden />
                   Elemento
                 </button>
@@ -638,6 +741,158 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
             Lavora sul canvas. «Anteprima PDF» mostra il risultato esatto.
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+const FIELD_LABEL =
+  'flex items-center gap-1.5 text-[var(--text-xs)] text-[var(--color-text-muted)]';
+const NUM = `${INPUT} h-7 w-16`;
+
+interface ElementPropertiesProps {
+  element: BlockElement;
+  fonts: string[];
+  onPatch: (patch: Partial<BlockElement>) => void;
+}
+
+function ElementProperties({ element, fonts, onPatch }: ElementPropertiesProps) {
+  return (
+    <div className="flex flex-wrap items-end gap-x-[var(--space-3)] gap-y-[var(--space-2)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-3)] py-[var(--space-2)] shadow-[var(--shadow-soft)]">
+      <div className="flex items-center gap-[var(--space-2)] border-r border-[var(--color-border)] pr-[var(--space-3)]">
+        <label className={FIELD_LABEL}>
+          Font
+          <select
+            className={`${INPUT} h-7 w-36`}
+            value={element.font_name ?? 'Helvetica'}
+            onChange={(event) => onPatch({ font_name: event.target.value })}
+          >
+            {fonts.map((font) => (
+              <option key={font} value={font}>
+                {font}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={FIELD_LABEL}>
+          Corpo
+          <input
+            type="number"
+            className={NUM}
+            value={Number(element.font_size ?? 14)}
+            onChange={(event) => onPatch({ font_size: Number(event.target.value) || 0 })}
+          />
+        </label>
+        <label className={`${FIELD_LABEL} cursor-pointer`}>
+          <input
+            type="checkbox"
+            checked={Boolean(element.bold)}
+            onChange={(event) => onPatch({ bold: event.target.checked })}
+          />
+          <span className="font-bold">B</span>
+        </label>
+        <label className={`${FIELD_LABEL} cursor-pointer`}>
+          <input
+            type="checkbox"
+            checked={Boolean(element.italic)}
+            onChange={(event) => onPatch({ italic: event.target.checked })}
+          />
+          <span className="italic">I</span>
+        </label>
+        <div className={FIELD_LABEL}>
+          Colore
+          <ColorField
+            value={element.color ?? '#000000'}
+            onChange={(hex) => onPatch({ color: hex })}
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-[var(--space-2)] border-r border-[var(--color-border)] pr-[var(--space-3)]">
+        <span className="text-[var(--text-xs)] font-semibold uppercase tracking-[.04em] text-[var(--color-text-muted)]">
+          Traccia
+        </span>
+        <label className={FIELD_LABEL}>
+          Spessore
+          <input
+            type="number"
+            step="0.5"
+            className={NUM}
+            value={Number(element.stroke_width ?? 0)}
+            onChange={(event) => onPatch({ stroke_width: Number(event.target.value) || 0 })}
+          />
+        </label>
+        <div className={FIELD_LABEL}>
+          Colore
+          <ColorField
+            value={element.stroke_color ?? '#ffffff'}
+            onChange={(hex) => onPatch({ stroke_color: hex })}
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-[var(--space-2)]">
+        <label className={`${FIELD_LABEL} cursor-pointer`}>
+          <input
+            type="checkbox"
+            checked={Boolean(element.shadow_enabled)}
+            onChange={(event) => onPatch({ shadow_enabled: event.target.checked })}
+          />
+          <span className="font-semibold uppercase tracking-[.04em]">Ombra</span>
+        </label>
+        {element.shadow_enabled ? (
+          <>
+            <label className={FIELD_LABEL}>
+              X
+              <input
+                type="number"
+                step="0.5"
+                className={NUM}
+                value={Number(element.shadow_dx ?? 1)}
+                onChange={(event) => onPatch({ shadow_dx: Number(event.target.value) || 0 })}
+              />
+            </label>
+            <label className={FIELD_LABEL}>
+              Y
+              <input
+                type="number"
+                step="0.5"
+                className={NUM}
+                value={Number(element.shadow_dy ?? 1)}
+                onChange={(event) => onPatch({ shadow_dy: Number(event.target.value) || 0 })}
+              />
+            </label>
+            <label className={FIELD_LABEL}>
+              Sfocatura
+              <input
+                type="number"
+                step="0.5"
+                className={NUM}
+                value={Number(element.shadow_blur ?? 2)}
+                onChange={(event) => onPatch({ shadow_blur: Number(event.target.value) || 0 })}
+              />
+            </label>
+            <label className={FIELD_LABEL}>
+              Intensità
+              <input
+                type="number"
+                step="0.05"
+                min="0"
+                max="1"
+                className={NUM}
+                value={Number(element.shadow_opacity ?? 0.35)}
+                onChange={(event) => onPatch({ shadow_opacity: Number(event.target.value) || 0 })}
+              />
+            </label>
+            <div className={FIELD_LABEL}>
+              Colore
+              <ColorField
+                value={element.shadow_color ?? '#000000'}
+                onChange={(hex) => onPatch({ shadow_color: hex })}
+              />
+            </div>
+          </>
+        ) : null}
       </div>
     </div>
   );

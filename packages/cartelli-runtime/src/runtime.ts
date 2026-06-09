@@ -353,11 +353,18 @@ async function templateForRow(
   row: Article,
   defaultTemplate?: string,
 ): Promise<Json | null> {
-  const byName = new Map(templates.map((template) => [templateName(template), template]));
-  const rowLayout = stringField(row['layout']).trim();
+  const byName = new Map(
+    templates.map((template) => [templateName(template).trim().toLowerCase(), template]),
+  );
+  // The layout column may be named "layout" or "template" and is matched
+  // case-insensitively, so two rows with the same codice but different layouts
+  // resolve to their own template (not the first one read).
+  const rowLayout = stringField(row['layout'] ?? row['template'])
+    .trim()
+    .toLowerCase();
   if (rowLayout.length > 0 && byName.has(rowLayout)) return byName.get(rowLayout) ?? null;
-  if (defaultTemplate !== undefined && byName.has(defaultTemplate))
-    return byName.get(defaultTemplate) ?? null;
+  const def = (defaultTemplate ?? '').trim().toLowerCase();
+  if (def.length > 0 && byName.has(def)) return byName.get(def) ?? null;
   return templates[0] ?? null;
 }
 
@@ -397,6 +404,7 @@ export async function generateBatch(
   const outputFolder = deps.paths.outputFolder ?? settings['output_folder'] ?? '';
   const templates = await deps.store.readAll('templates');
   const results: GenerateBatchItem[] = [];
+  const usedNames = new Set<string>();
   for (const row of request.rows) {
     const codice = stringField(row['codice_prodotto']);
     if (codice.length === 0) continue;
@@ -414,7 +422,17 @@ export async function generateBatch(
       outputFolder.length > 0 &&
       (await fileExists(outputFolder))
     ) {
-      savedPath = join(outputFolder, `${safePdfName(codice)}.pdf`);
+      // Unique filename so two rows with the same codice (different layouts)
+      // don't overwrite each other.
+      let base = safePdfName(codice);
+      if (usedNames.has(base)) {
+        base = safePdfName(`${codice}__${templateName(template)}`);
+        let counter = 2;
+        while (usedNames.has(base))
+          base = safePdfName(`${codice}__${templateName(template)}-${counter++}`);
+      }
+      usedNames.add(base);
+      savedPath = join(outputFolder, `${base}.pdf`);
       await writeFile(savedPath, bytes);
     }
     results.push({

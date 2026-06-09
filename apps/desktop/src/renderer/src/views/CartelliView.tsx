@@ -155,12 +155,15 @@ export function CartelliView() {
           <BlocchiTab
             priceBlocks={cartelli.priceBlocks}
             rateBlocks={cartelli.rateBlocks}
+            fontsAvailable={cartelli.fontsAvailable}
             onReload={loadCartelliBootstrap}
           />
         ) : (
           <ImpostazioniTab
             settings={cartelli.settings}
             storeRoot={cartelli.storeRoot}
+            previewArticles={cartelli.previewArticles}
+            aiPromptDefaults={cartelli.aiPromptDefaults}
             onReload={loadCartelliBootstrap}
           />
         )}

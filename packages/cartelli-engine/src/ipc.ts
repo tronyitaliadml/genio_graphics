@@ -76,6 +76,7 @@ export interface BootstrapResult extends WithSchema {
   settings: Record<string, string>;
   previewArticles: Article[];
   fontsAvailable: string[];
+  aiPromptDefaults: { systemPrompt: string; categoryGuidelines: string };
 }
 
 export interface GenerateRequest extends WithSchema {

@@ -24,6 +24,7 @@ export interface CartelliState {
   settings: Record<string, string>;
   previewArticles: Article[];
   fontsAvailable: string[];
+  aiPromptDefaults: { systemPrompt: string; categoryGuidelines: string };
   storeRoot: string | null;
   error: string | null;
   loadedAt: number | null;
@@ -47,6 +48,7 @@ export function createInitialCartelliState(): CartelliState {
     settings: {},
     previewArticles: [],
     fontsAvailable: [],
+    aiPromptDefaults: { systemPrompt: '', categoryGuidelines: '' },
     storeRoot: null,
     error: null,
     loadedAt: null,
@@ -74,6 +76,7 @@ export function projectCartelliBootstrap(result: BootstrapResult, loadedAt: numb
     settings: result.settings,
     previewArticles: result.previewArticles,
     fontsAvailable: result.fontsAvailable,
+    aiPromptDefaults: result.aiPromptDefaults,
     storeRoot: result.settings['cartelli_store_root'] ?? null,
     error: null,
     loadedAt,

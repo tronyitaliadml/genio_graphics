@@ -1,5 +1,6 @@
 import { Copy, Trash2 } from 'lucide-react';
 import type { ChangeEvent } from 'react';
+import { ColorField } from './ColorField';
 import type { EditorZone, ImageFitValue, TextAlign } from './editor-utils';
 import { IMAGE_ZONE_TYPES, TEXT_ZONE_TYPES, zoneMetaFor } from './editor-utils';
 import { INPUT, PROPS_PANEL } from './styles';
@@ -175,15 +176,13 @@ export function TemplateProperties({
                 ]}
                 onChange={(value) => set({ text_align: value })}
               />
-              <label className="grid gap-[var(--space-1)]">
+              <div className="grid gap-[var(--space-1)]">
                 <span className={labelClass}>Colore testo</span>
-                <input
-                  type="color"
+                <ColorField
                   value={zone.text_color || '#000000'}
-                  onChange={(event) => set({ text_color: event.currentTarget.value })}
-                  className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                  onChange={(hex) => set({ text_color: hex })}
                 />
-              </label>
+              </div>
               <label className="flex items-center gap-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-text-secondary)]">
                 <input
                   type="checkbox"
@@ -249,24 +248,20 @@ export function TemplateProperties({
             />
           </div>
           <div className="grid grid-cols-2 gap-[var(--space-2)]">
-            <label className="grid gap-[var(--space-1)]">
+            <div className="grid gap-[var(--space-1)]">
               <span className={labelClass}>Sfondo</span>
-              <input
-                type="color"
+              <ColorField
                 value={zone.bg_color || '#FFFFFF'}
-                onChange={(event) => set({ bg_color: event.currentTarget.value })}
-                className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                onChange={(hex) => set({ bg_color: hex })}
               />
-            </label>
-            <label className="grid gap-[var(--space-1)]">
+            </div>
+            <div className="grid gap-[var(--space-1)]">
               <span className={labelClass}>Bordo colore</span>
-              <input
-                type="color"
+              <ColorField
                 value={zone.border_color || '#000000'}
-                onChange={(event) => set({ border_color: event.currentTarget.value })}
-                className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                onChange={(hex) => set({ border_color: hex })}
               />
-            </label>
+            </div>
           </div>
           <div className="grid grid-cols-4 gap-[var(--space-2)]">
             <NumberField

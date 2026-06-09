@@ -1,10 +1,4 @@
-/**
- * open-codesign brand wordmark.
- * Logo icon + word, optional pre-alpha pill.
- * Use anywhere the app needs to identify itself.
- */
-
-import logoSrc from '../assets/logo.png';
+import logoSrc from '../assets/genio-mark.png';
 
 interface WordmarkProps {
   badge?: string;
@@ -13,21 +7,21 @@ interface WordmarkProps {
 
 export function Wordmark({ badge, size = 'md' }: WordmarkProps) {
   const metrics = {
-    sm: { markPx: 36, fontSize: '16px', badgeSize: '8px', gap: '8px', badgeMarginTop: '4px' },
+    sm: { markPx: 24, fontSize: '16px', badgeSize: '8px', gap: '8px', badgeMarginTop: '4px' },
     titlebar: {
-      markPx: 56,
-      fontSize: '24px',
+      markPx: 28,
+      fontSize: '15px',
       badgeSize: '9px',
-      gap: '10px',
-      badgeMarginTop: '6px',
+      gap: '8px',
+      badgeMarginTop: '4px',
     },
-    md: { markPx: 88, fontSize: '30px', badgeSize: '10px', gap: '16px', badgeMarginTop: '10px' },
+    md: { markPx: 56, fontSize: '30px', badgeSize: '10px', gap: '12px', badgeMarginTop: '8px' },
   }[size];
   return (
     <span className="inline-flex items-center leading-none" style={{ gap: metrics.gap }}>
       <img
         src={logoSrc}
-        alt=""
+        alt="Genio"
         width={metrics.markPx}
         height={metrics.markPx}
         className="shrink-0"
@@ -41,10 +35,10 @@ export function Wordmark({ badge, size = 'md' }: WordmarkProps) {
             fontSize: metrics.fontSize,
             fontWeight: 600,
             letterSpacing: '0',
+            color: 'var(--color-text-primary)',
           }}
         >
-          <span style={{ color: '#142d4c' }}>Open </span>
-          <span style={{ color: '#b5441a' }}>CoDesign</span>
+          Genio
         </span>
         {badge ? (
           <span
@@ -53,7 +47,7 @@ export function Wordmark({ badge, size = 'md' }: WordmarkProps) {
               fontFamily: 'var(--font-mono)',
               fontSize: metrics.badgeSize,
               letterSpacing: '0.12em',
-              color: '#9a8a7c',
+              color: 'var(--color-text-muted)',
               marginTop: metrics.badgeMarginTop,
             }}
           >

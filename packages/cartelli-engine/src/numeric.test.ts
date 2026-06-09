@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanPriceText,
   discountPercentFloor,
   discountValue,
   fitImageInRect,
@@ -8,6 +9,26 @@ import {
   piecesNumber,
   splitPrice,
 } from './numeric';
+
+describe('discountValue rounds to cents', () => {
+  it('avoids float subtraction noise', () => {
+    expect(discountValue(9.9, 7.49)).toBe(2.41);
+    expect(discountValue('599,00', '419,00')).toBe(180);
+  });
+});
+
+describe('cleanPriceText', () => {
+  it('strips float noise (4+ trailing decimals)', () => {
+    expect(cleanPriceText('8.490000000000001')).toBe('8,49');
+    expect(cleanPriceText('12.900000005')).toBe('12,90');
+  });
+  it('preserves clean prices, thousands and currency', () => {
+    expect(cleanPriceText('12,90')).toBe('12,90');
+    expect(cleanPriceText('419')).toBe('419');
+    expect(cleanPriceText('1.700')).toBe('1.700');
+    expect(cleanPriceText('€ 7,49')).toBe('7,49');
+  });
+});
 
 describe('normalizeNum (Italian/English number parsing)', () => {
   it('treats a single dot group of 3 as thousands', () => {

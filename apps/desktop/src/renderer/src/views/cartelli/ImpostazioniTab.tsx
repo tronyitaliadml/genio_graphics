@@ -1,4 +1,5 @@
-import { FileUp, FolderTree, Save } from 'lucide-react';
+import type { Article } from '@open-codesign/cartelli-engine';
+import { FileUp, FolderTree, Plus, Save, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { fileToBase64 } from './browser-io';
 import { BTN_GHOST, BTN_PRIMARY, CARD, INPUT, LABEL } from './styles';
@@ -6,7 +7,57 @@ import { BTN_GHOST, BTN_PRIMARY, CARD, INPUT, LABEL } from './styles';
 interface ImpostazioniTabProps {
   settings: Record<string, string>;
   storeRoot: string | null;
+  previewArticles: Article[];
+  aiPromptDefaults: { systemPrompt: string; categoryGuidelines: string };
   onReload: () => Promise<void>;
+}
+
+interface PromptValues {
+  systemPrompt: string;
+  categoryGuidelines: string;
+}
+
+// The saved override lives in settings['ai_prompt'] as JSON; fall back to the
+// engine defaults (passed from the bootstrap) for any missing/blank field.
+function seedPrompt(settings: Record<string, string>, defaults: PromptValues): PromptValues {
+  try {
+    const parsed = JSON.parse(settings['ai_prompt'] ?? '') as Record<string, unknown>;
+    const system = typeof parsed['systemPrompt'] === 'string' ? parsed['systemPrompt'] : '';
+    const category =
+      typeof parsed['categoryGuidelines'] === 'string' ? parsed['categoryGuidelines'] : '';
+    return {
+      systemPrompt: system.trim().length > 0 ? system : defaults.systemPrompt,
+      categoryGuidelines: category.trim().length > 0 ? category : defaults.categoryGuidelines,
+    };
+  } catch {
+    return { ...defaults };
+  }
+}
+
+// Sample article fields for the editor preview — intentionally NO layout/template:
+// preview articles adapt to whatever template is being edited.
+const PREVIEW_COLUMNS = [
+  'codice_prodotto',
+  'titolo',
+  'prezzo_iniziale',
+  'prezzo_scontato',
+  'blocco_prezzo',
+  'bullet_point',
+  'flash',
+  'rata',
+  'data',
+  'pezzi',
+];
+
+function seedPreview(articles: Article[]): Record<string, string>[] {
+  return articles.map((article) => {
+    const row: Record<string, string> = {};
+    for (const column of PREVIEW_COLUMNS) {
+      const value = article[column];
+      row[column] = value == null ? '' : String(value);
+    }
+    return row;
+  });
 }
 
 const FOLDER_KEYS: { key: string; label: string }[] = [
@@ -20,6 +71,8 @@ const MAP_KEYS: { key: string; label: string }[] = [
   { key: 'master_map_codice', label: 'Colonna codice' },
   { key: 'master_map_categoria', label: 'Colonna categoria' },
   { key: 'master_map_image_url', label: 'Colonna image_url' },
+  { key: 'master_map_ean', label: 'Colonna EAN (descrizioni)' },
+  { key: 'master_map_icecat', label: 'Colonna Icecat/ECAT (descrizioni)' },
 ];
 const MARGIN_KEYS: { key: string; label: string }[] = [
   { key: 'margin_top_mm', label: 'Alto' },
@@ -32,6 +85,9 @@ const TEXT_KEYS = [
   ...MAP_KEYS.map((entry) => entry.key),
   ...MARGIN_KEYS.map((entry) => entry.key),
   'removebg_api_keys',
+  'icecat_username',
+  'icecat_password',
+  'ai_model',
 ];
 
 function seedValues(settings: Record<string, string>): Record<string, string> {
@@ -40,11 +96,21 @@ function seedValues(settings: Record<string, string>): Record<string, string> {
   return values;
 }
 
-export function ImpostazioniTab({ settings, storeRoot, onReload }: ImpostazioniTabProps) {
+export function ImpostazioniTab({
+  settings,
+  storeRoot,
+  previewArticles,
+  aiPromptDefaults,
+  onReload,
+}: ImpostazioniTabProps) {
   const [values, setValues] = useState<Record<string, string>>(() => seedValues(settings));
   const [removebgEnabled, setRemovebgEnabled] = useState(settings['removebg_enabled'] === '1');
   const [root, setRoot] = useState(storeRoot ?? '');
   const [migratePath, setMigratePath] = useState('');
+  const [previewRows, setPreviewRows] = useState<Record<string, string>[]>(() =>
+    seedPreview(previewArticles),
+  );
+  const [prompt, setPrompt] = useState<PromptValues>(() => seedPrompt(settings, aiPromptDefaults));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,6 +123,24 @@ export function ImpostazioniTab({ settings, storeRoot, onReload }: ImpostazioniT
   useEffect(() => {
     setRoot(storeRoot ?? '');
   }, [storeRoot]);
+  useEffect(() => {
+    setPreviewRows(seedPreview(previewArticles));
+  }, [previewArticles]);
+  useEffect(() => {
+    setPrompt(seedPrompt(settings, aiPromptDefaults));
+  }, [settings, aiPromptDefaults]);
+
+  function setPreviewCell(rowIndex: number, column: string, value: string): void {
+    setPreviewRows((rows) =>
+      rows.map((row, index) => (index === rowIndex ? { ...row, [column]: value } : row)),
+    );
+  }
+  function addPreviewRow(): void {
+    setPreviewRows((rows) => [...rows, Object.fromEntries(PREVIEW_COLUMNS.map((c) => [c, '']))]);
+  }
+  function removePreviewRow(rowIndex: number): void {
+    setPreviewRows((rows) => rows.filter((_, index) => index !== rowIndex));
+  }
 
   function fail(err: unknown): void {
     setError(err instanceof Error ? err.message : String(err));
@@ -72,7 +156,18 @@ export function ImpostazioniTab({ settings, storeRoot, onReload }: ImpostazioniT
     setError(null);
     setNotice(null);
     try {
-      await api.setSettingsBatch({ ...values, removebg_enabled: removebgEnabled ? '1' : '0' });
+      const cleanPreview = previewRows.filter((row) =>
+        Object.values(row).some((value) => value.trim().length > 0),
+      );
+      const promptIsDefault =
+        prompt.systemPrompt.trim() === aiPromptDefaults.systemPrompt.trim() &&
+        prompt.categoryGuidelines.trim() === aiPromptDefaults.categoryGuidelines.trim();
+      await api.setSettingsBatch({
+        ...values,
+        removebg_enabled: removebgEnabled ? '1' : '0',
+        preview_articles_json: JSON.stringify(cleanPreview),
+        ai_prompt: promptIsDefault ? '' : JSON.stringify(prompt),
+      });
       setNotice('Impostazioni salvate.');
       await onReload();
     } catch (err) {
@@ -278,6 +373,90 @@ export function ImpostazioniTab({ settings, storeRoot, onReload }: ImpostazioniT
       </section>
 
       <section className={CARD}>
+        <div className="mb-[var(--space-2)] text-[var(--text-sm)] font-semibold">
+          Descrizioni automatiche (Icecat + AI)
+        </div>
+        <p className="mb-[var(--space-3)] text-[var(--text-xs)] text-[var(--color-text-muted)]">
+          Usate quando un prodotto non ha né bullet né flash: la scheda Icecat fornisce i dati, il
+          modello AI scrive il testo. Il <b>provider</b> e la sua <b>chiave</b> (Gemini, Ollama,
+          ChatGPT/Codex…) si scelgono nelle Impostazioni di Genio: per usare Gemini devi impostarlo
+          come provider <b>attivo</b> lì. Il campo qui sotto cambia solo il{' '}
+          <b>nome del modello dentro il provider attivo</b> — non serve a cambiare provider. Se è
+          vuoto usa il modello attivo. ⚠️ Non scrivere un modello Gemini se il provider attivo è
+          ChatGPT/Codex (e viceversa): otterresti un errore 400.
+        </p>
+        <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+          <label className={LABEL}>
+            Icecat — username
+            <input
+              className={INPUT}
+              autoComplete="off"
+              value={values['icecat_username'] ?? ''}
+              onChange={(event) => setValue('icecat_username', event.target.value)}
+            />
+          </label>
+          <label className={LABEL}>
+            Icecat — password
+            <input
+              className={INPUT}
+              type="password"
+              autoComplete="off"
+              value={values['icecat_password'] ?? ''}
+              onChange={(event) => setValue('icecat_password', event.target.value)}
+            />
+          </label>
+        </div>
+        <label className={`${LABEL} mt-[var(--space-3)]`}>
+          Modello AI per le descrizioni (opzionale — vuoto = modello attivo di Genio)
+          <input
+            className={INPUT}
+            placeholder="es. gemini-1.5-flash oppure llama3.1 (lascia vuoto per il default)"
+            value={values['ai_model'] ?? ''}
+            onChange={(event) => setValue('ai_model', event.target.value)}
+          />
+        </label>
+      </section>
+
+      <section className={CARD}>
+        <div className="mb-[var(--space-2)] flex items-center justify-between gap-[var(--space-2)]">
+          <div className="text-[var(--text-sm)] font-semibold">Prompt descrizioni AI</div>
+          <button
+            type="button"
+            className={BTN_GHOST}
+            onClick={() => setPrompt({ ...aiPromptDefaults })}
+          >
+            Ripristina default
+          </button>
+        </div>
+        <p className="mb-[var(--space-3)] text-[var(--text-xs)] text-[var(--color-text-muted)]">
+          Istruzioni che guidano la scrittura di descrizione e flash. Il «system prompt» fissa stile
+          e regole generali; le «linee guida categorie» dettano i bullet per ogni tipologia
+          (notebook, TV, frigoriferi…). Modifica e salva con «Salva impostazioni»; «Ripristina
+          default» riporta ai testi originali. Vuoti = default.
+        </p>
+        <label className={LABEL}>
+          System prompt
+          <textarea
+            className={`${INPUT} h-40 py-[var(--space-2)] font-mono text-[12px] leading-snug`}
+            value={prompt.systemPrompt}
+            onChange={(event) =>
+              setPrompt((current) => ({ ...current, systemPrompt: event.target.value }))
+            }
+          />
+        </label>
+        <label className={`${LABEL} mt-[var(--space-3)]`}>
+          Linee guida categorie
+          <textarea
+            className={`${INPUT} h-64 py-[var(--space-2)] font-mono text-[12px] leading-snug`}
+            value={prompt.categoryGuidelines}
+            onChange={(event) =>
+              setPrompt((current) => ({ ...current, categoryGuidelines: event.target.value }))
+            }
+          />
+        </label>
+      </section>
+
+      <section className={CARD}>
         <div className="mb-[var(--space-3)] text-[var(--text-sm)] font-semibold">
           Scontorno remove.bg
         </div>
@@ -297,6 +476,66 @@ export function ImpostazioniTab({ settings, storeRoot, onReload }: ImpostazioniT
             onChange={(event) => setValue('removebg_api_keys', event.target.value)}
           />
         </label>
+      </section>
+
+      <section className={CARD}>
+        <div className="mb-[var(--space-2)] text-[var(--text-sm)] font-semibold">
+          Articoli di anteprima (editor)
+        </div>
+        <p className="mb-[var(--space-3)] text-[var(--text-xs)] text-[var(--color-text-muted)]">
+          Prodotti di esempio usati dall'anteprima dell'editor template. Non indicare il template:
+          si adattano a quello che stai modificando. Salva con «Salva impostazioni».
+        </p>
+        <div className="overflow-auto rounded-[var(--radius-sm)] border border-[var(--color-border)]">
+          <table className="w-full border-collapse text-[12px]">
+            <thead>
+              <tr>
+                {PREVIEW_COLUMNS.map((column) => (
+                  <th
+                    key={column}
+                    className="border-b border-[var(--color-border)] px-2 py-1 text-left text-[11px] font-medium text-[var(--color-text-muted)]"
+                  >
+                    {column}
+                  </th>
+                ))}
+                <th className="border-b border-[var(--color-border)]" />
+              </tr>
+            </thead>
+            <tbody>
+              {previewRows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {PREVIEW_COLUMNS.map((column) => (
+                    <td key={column} className="border-b border-[var(--color-border)] p-0">
+                      <input
+                        className="h-7 w-full min-w-[110px] bg-transparent px-2 text-[12px] text-[var(--color-text-primary)] focus:bg-[var(--color-surface-elevated)] focus:outline-none"
+                        value={row[column] ?? ''}
+                        onChange={(event) => setPreviewCell(rowIndex, column, event.target.value)}
+                      />
+                    </td>
+                  ))}
+                  <td className="px-1 text-center">
+                    <button
+                      type="button"
+                      className="text-[var(--color-text-muted)] hover:text-[var(--color-error)]"
+                      onClick={() => removePreviewRow(rowIndex)}
+                      aria-label="Elimina riga"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button
+          type="button"
+          className={`${BTN_GHOST} mt-[var(--space-2)]`}
+          onClick={addPreviewRow}
+        >
+          <Plus className="h-4 w-4" aria-hidden />
+          Riga
+        </button>
       </section>
     </div>
   );

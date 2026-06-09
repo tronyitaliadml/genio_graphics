@@ -12,6 +12,7 @@ import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Group, Image as KImage, Layer, Rect, Stage, Text, Transformer } from 'react-konva';
 import { base64ToBytes } from './browser-io';
+import { ColorField } from './ColorField';
 import { BTN_GHOST, BTN_PRIMARY, INPUT, LABEL } from './styles';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -27,6 +28,14 @@ type Selection =
   | { kind: 'zone'; zoneId: string }
   | { kind: 'el'; zoneId: string; idx: number }
   | null;
+interface FreeHistorySnapshot {
+  zones: FreeZone[];
+  intOvr: IntOvr;
+}
+interface ClipboardRect {
+  kind: 'zone' | 'el';
+  rect: { x: number; y: number; w: number; h: number };
+}
 
 interface RenderItem {
   key: string;
@@ -79,6 +88,31 @@ function cloneZones(template: TemplateRecord): FreeZone[] {
   });
 }
 
+function cloneFreeZones(zones: FreeZone[]): FreeZone[] {
+  return zones.map((zone) => ({
+    ...zone,
+    ...(zone.internal_overrides
+      ? {
+          internal_overrides: Object.fromEntries(
+            Object.entries(zone.internal_overrides).map(([idx, patch]) => [idx, { ...patch }]),
+          ),
+        }
+      : {}),
+  }));
+}
+
+function cloneIntOvr(value: IntOvr): IntOvr {
+  const copy: IntOvr = {};
+  for (const [zoneId, map] of Object.entries(value)) {
+    const zoneCopy: Record<number, Partial<BlockElement>> = {};
+    for (const [idx, patch] of Object.entries(map)) {
+      zoneCopy[Number(idx)] = { ...patch };
+    }
+    copy[zoneId] = zoneCopy;
+  }
+  return copy;
+}
+
 function parseElements(json: string | undefined): BlockElement[] {
   if (!json) return [];
   try {
@@ -117,6 +151,8 @@ export function FreeEditor({
   const nodeRefs = useRef<Record<string, Konva.Group>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const regenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const historyRef = useRef<FreeHistorySnapshot[]>([]);
+  const clipboardRef = useRef<ClipboardRect | null>(null);
   const api = window.codesign?.cartelli;
 
   const ds = 2.0 * zoom;
@@ -256,9 +292,29 @@ export function FreeEditor({
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  const commitZone = useCallback((zoneId: string, patch: Partial<Zone>): void => {
-    setZones((zs) => zs.map((z) => (z.__key === zoneId ? { ...z, ...patch } : z)));
+  const pushHistory = useCallback((): void => {
+    historyRef.current.push({ zones: cloneFreeZones(zones), intOvr: cloneIntOvr(intOvr) });
+    if (historyRef.current.length > 50) historyRef.current.shift();
+  }, [zones, intOvr]);
+
+  const undo = useCallback((): void => {
+    const previous = historyRef.current.pop();
+    if (!previous) return;
+    setZones(previous.zones);
+    setIntOvr(previous.intOvr);
+    setSel((current) => {
+      if (!current) return null;
+      return previous.zones.some((zone) => zone.__key === current.zoneId) ? current : null;
+    });
   }, []);
+
+  const commitZone = useCallback(
+    (zoneId: string, patch: Partial<Zone>): void => {
+      pushHistory();
+      setZones((zs) => zs.map((z) => (z.__key === zoneId ? { ...z, ...patch } : z)));
+    },
+    [pushHistory],
+  );
   const commitEl = useCallback(
     (
       zoneId: string,
@@ -266,6 +322,7 @@ export function FreeEditor({
       ctx: { rx: number; ry: number; fx: number; fy: number },
       rect: { x: number; y: number; w: number; h: number },
     ): void => {
+      pushHistory();
       const patch: Partial<BlockElement> = {
         x_mm: (rect.x - ctx.rx) / ctx.fx,
         y_mm: (rect.y - ctx.ry) / ctx.fy,
@@ -277,22 +334,74 @@ export function FreeEditor({
         [zoneId]: { ...(o[zoneId] ?? {}), [idx]: { ...(o[zoneId]?.[idx] ?? {}), ...patch } },
       }));
     },
-    [],
+    [pushHistory],
   );
   function patchEl(patch: Partial<BlockElement>): void {
     if (sel?.kind !== 'el') return;
     const { zoneId, idx } = sel;
+    pushHistory();
     setIntOvr((o) => ({
       ...o,
       [zoneId]: { ...(o[zoneId] ?? {}), [idx]: { ...(o[zoneId]?.[idx] ?? {}), ...patch } },
     }));
   }
 
+  const copySelection = useCallback((): void => {
+    if (!sel || !selItem) return;
+    clipboardRef.current = {
+      kind: sel.kind === 'zone' ? 'zone' : 'el',
+      rect: { x: selItem.x, y: selItem.y, w: selItem.w, h: selItem.h },
+    };
+  }, [sel, selItem]);
+
+  const pasteSelection = useCallback((): void => {
+    const copied = clipboardRef.current;
+    if (!copied || !sel || !selItem) return;
+    const selectedKind = sel.kind === 'zone' ? 'zone' : 'el';
+    if (copied.kind !== selectedKind) return;
+    const rect = {
+      x: copied.rect.x + 3,
+      y: copied.rect.y + 3,
+      w: copied.rect.w,
+      h: copied.rect.h,
+    };
+    if (sel.kind === 'zone') {
+      commitZone(sel.zoneId, {
+        x_mm: rect.x,
+        y_mm: rect.y,
+        w_mm: rect.w,
+        h_mm: rect.h,
+      });
+      return;
+    }
+    if (selItem.ctx) {
+      commitEl(sel.zoneId, sel.idx, selItem.ctx, rect);
+    }
+  }, [sel, selItem, commitZone, commitEl]);
+
   // Arrow nudge.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const key = event.key.toLowerCase();
+      if (event.ctrlKey || event.metaKey) {
+        if (key === 'z') {
+          event.preventDefault();
+          undo();
+          return;
+        }
+        if (key === 'c') {
+          event.preventDefault();
+          copySelection();
+          return;
+        }
+        if (key === 'v') {
+          event.preventDefault();
+          pasteSelection();
+          return;
+        }
+      }
       if (!sel || !selKey) return;
       const step = event.shiftKey ? 5 : 1;
       const moves: Record<string, [number, number]> = {
@@ -301,7 +410,7 @@ export function FreeEditor({
         arrowup: [0, -step],
         arrowdown: [0, step],
       };
-      const move = moves[event.key.toLowerCase()];
+      const move = moves[key];
       if (!move) return;
       event.preventDefault();
       const it = items.find((i) => i.key === selKey);
@@ -318,7 +427,7 @@ export function FreeEditor({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [sel, selKey, items, commitZone, commitEl]);
+  }, [sel, selKey, items, commitZone, commitEl, undo, copySelection, pasteSelection]);
 
   function buildOverride(): Record<string, unknown> {
     const ov: Record<string, Record<string, unknown>> = {};
@@ -356,7 +465,8 @@ export function FreeEditor({
           Ritocco — {String(article['codice_prodotto'] ?? '')}
         </strong>
         <span className="text-[var(--text-xs)] text-[var(--color-text-muted)]">
-          trascina ogni elemento · frecce (Shift ×5) · Ctrl+rotella {busy ? '· …' : ''}
+          trascina ogni elemento · frecce (Shift x5) · Ctrl+C/V/Z · Ctrl+rotella{' '}
+          {busy ? '· ...' : ''}
         </span>
         <div className="ml-auto flex items-center gap-2 text-[11.5px] text-[var(--color-text-muted)]">
           <button
@@ -602,15 +712,13 @@ export function FreeEditor({
                       onChange={(event) => patchEl({ font_size: Number(event.target.value) || 0 })}
                     />
                   </label>
-                  <label className={LABEL}>
+                  <div className={LABEL}>
                     Colore
-                    <input
-                      type="color"
-                      className="h-9 w-full"
+                    <ColorField
                       value={intOvr[sel.zoneId]?.[sel.idx]?.color ?? '#000000'}
-                      onChange={(event) => patchEl({ color: event.target.value })}
+                      onChange={(hex) => patchEl({ color: hex })}
                     />
-                  </label>
+                  </div>
                 </>
               ) : null}
               {selZone && TEXT_ZONES.includes(selZone.zone_type ?? selZone.type ?? '') ? (

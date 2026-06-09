@@ -158,7 +158,10 @@ export function TemplateCanvas({
                 <Text
                   text={meta.label}
                   fontSize={11}
-                  fill={palette.text}
+                  fontStyle="bold"
+                  /* Fixed dark ink: zone labels sit on the always-white A4 sheet,
+                     so they must stay dark regardless of the (dark) app theme. */
+                  fill="#16202a"
                   x={4}
                   y={4}
                   listening={false}

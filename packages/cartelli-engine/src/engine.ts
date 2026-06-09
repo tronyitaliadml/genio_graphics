@@ -25,6 +25,7 @@ import {
 import { applyDateCase, formatDateValue, pad2 } from './dates';
 import {
   clamp01,
+  cleanPriceText,
   discountPercentFloor,
   discountValue,
   fitImageInRect,
@@ -565,6 +566,13 @@ export async function generate(
       const yPos = elY + (elH - size) / 2;
       const strokeW = (el.stroke_width || 0) * sy;
       const strokeCol = hexToColor(el.stroke_color || '#000000');
+      if (el.shadow_enabled) {
+        const sc = hexToColor(el.shadow_color || '#000000') || rgb(0, 0, 0);
+        const sdx = (el.shadow_dx ?? 1) * MM * sx;
+        const sdy = (el.shadow_dy ?? 1) * MM * sy;
+        const sop = Math.max(0, Math.min(1, el.shadow_opacity ?? 0.35));
+        page.drawText(text, { x: xPos + sdx, y: yPos - sdy, size, font, color: sc, opacity: sop });
+      }
       styledText(text, xPos, yPos, size, font, fill, strokeCol, strokeW);
     }
   }
@@ -576,10 +584,10 @@ export async function generate(
     const sv = formatPriceDecimal(discountValue(pi, ps));
     const [svi, svd] = splitPrice(sv);
     return {
-      prezzo_iniziale: String(pi).replace('€', '').trim(),
+      prezzo_iniziale: cleanPriceText(pi),
       prezzo_iniziale_int: pii,
       prezzo_iniziale_dec: pid,
-      prezzo_scontato: String(ps).replace('€', '').trim(),
+      prezzo_scontato: cleanPriceText(ps),
       prezzo_scontato_int: psi,
       prezzo_scontato_dec: psd,
       sconto_valore: sv,
@@ -639,9 +647,7 @@ export async function generate(
     }
     const prezzo = normalizeNum(field(z, 'prezzo_scontato', ''));
     if (Number.isNaN(prezzo)) return;
-    const ps = String(field(z, 'prezzo_scontato', ''))
-      .replace('€', '')
-      .trim();
+    const ps = cleanPriceText(field(z, 'prezzo_scontato', ''));
     const n = Math.trunc(Number(z.rate_count || 12) || 12);
     if (n < 1) return;
     const cents = Math.floor((prezzo / n) * 100);

@@ -244,8 +244,8 @@ export const IframeErrorEvent = z.object({
 export type IframeErrorEvent = z.infer<typeof IframeErrorEvent>;
 
 export const BRAND = {
-  appName: 'Open CoDesign',
-  backgroundColor: '#faf8f3',
+  appName: 'Genio',
+  backgroundColor: '#111820',
 } as const;
 
 export const PROJECT_SCHEMA_VERSION = 1 as const;

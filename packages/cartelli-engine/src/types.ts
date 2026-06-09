@@ -37,6 +37,12 @@ export interface BlockElement {
   align?: 'left' | 'center' | 'right';
   stroke_width?: number;
   stroke_color?: string;
+  shadow_enabled?: boolean;
+  shadow_dx?: number;
+  shadow_dy?: number;
+  shadow_blur?: number;
+  shadow_color?: string;
+  shadow_opacity?: number;
 }
 
 export interface PriceBlock {

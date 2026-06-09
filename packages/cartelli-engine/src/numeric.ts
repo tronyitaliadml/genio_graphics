@@ -46,11 +46,32 @@ export function formatPriceDecimal(v: number | null): string {
   return v == null ? '' : v.toFixed(2).replace('.', ',');
 }
 
+// Round to whole cents so float subtraction noise (e.g. 9.90 - 7.49 = 2.4099999996)
+// never leaks into displayed/derived discount values.
+export function roundCents(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 export function discountValue(i: unknown, f: unknown): number | null {
   const a = parsePriceDecimal(i);
   const b = parsePriceDecimal(f);
   if (a == null || b == null) return null;
-  return a - b > 0 ? a - b : 0;
+  const diff = roundCents(a - b);
+  return diff > 0 ? diff : 0;
+}
+
+// Display cleanup for a full price string: strips only float-noise (4+ trailing
+// decimal digits, e.g. "8.490000000000001"). Clean prices ("12,90", "419"), and
+// Italian thousands ("1.700", exactly 3 digits) are preserved as typed.
+export function cleanPriceText(raw: unknown): string {
+  const s = String(raw ?? '')
+    .replace(/[€\s]/g, '')
+    .trim();
+  if (s === '') return '';
+  const decimals = s.match(/[.,](\d+)$/)?.[1]?.length ?? 0;
+  if (decimals < 4) return s;
+  const n = normalizeNum(s);
+  return Number.isNaN(n) ? s : formatPriceDecimal(roundCents(n));
 }
 
 export function discountPercentFloor(i: unknown, f: unknown): string {

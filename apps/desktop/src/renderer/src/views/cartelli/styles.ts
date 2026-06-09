@@ -1,5 +1,5 @@
 // Shared Tailwind class strings for the Cartelli tabs, built on packages/ui tokens
-// so the section stays visually consistent with the rest of Open CoDesign.
+// so the section stays visually consistent with the rest of Genio.
 
 const BTN_BASE =
   'inline-flex h-[30px] items-center gap-[7px] rounded-[var(--radius-md)] px-[13px] text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-60';
