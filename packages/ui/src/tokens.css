@@ -1,0 +1,284 @@
+/**
+ * Design tokens for open-codesign.
+ * ARDESIA aesthetic: slate surfaces, teal accent, restrained shadows,
+ * compact radii, and shared canvas handles.
+ * All values are CSS custom properties - never hardcode.
+ */
+
+:root {
+  /* Surface - ARDESIA light */
+  --color-background: #f5f7f8;
+  --color-background-secondary: #eef2f5;
+  --color-surface: #ffffff;
+  --color-surface-hover: #eef1f3;
+  --color-surface-active: #e4e9ed;
+  --color-surface-muted: #e9edf0;
+  /* alias used by some components */
+  --color-surface-elevated: #ffffff;
+  --color-surface-raised: #fbfcfd;
+  /* Artifact iframe background - user-generated content defaults to white in
+     both themes; artifacts ship their own styles and should not inherit app theme. */
+  --color-artifact-bg: #ffffff;
+
+  /* Border */
+  --color-border: #d7dde3;
+  --color-border-muted: #e1e7eb;
+  --color-border-subtle: #edf2f5;
+  --color-border-strong: #aeb8c2;
+
+  /* Accent */
+  --color-accent: #0d9488;
+  --color-accent-hover: #0f766e;
+  --color-accent-muted: #ccfbf1;
+  --color-accent-soft: rgba(13, 148, 136, 0.12);
+  --color-accent-tint: rgba(13, 148, 136, 0.06);
+  --color-focus-ring: #14b8a6;
+  --color-on-accent: #ffffff;
+  --color-text-on-accent: #ffffff;
+
+  /* Text */
+  --color-text-primary: #16202a;
+  --color-text-secondary: #4c5965;
+  --color-text-muted: #7b8894;
+
+  /* Semantic */
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-error: #dc2626;
+  --color-mcp: #2563eb;
+
+  /* Feedback */
+  --color-toast-success: #047857;
+  --color-toast-error: #dc2626;
+  --color-overlay: rgba(15, 23, 32, 0.45);
+
+  /* Canvas handles */
+  --cartelli-handle-zone: #3b82f6;
+  --cartelli-handle-element: #f59e0b;
+  --cartelli-handle-selected: #ec4899;
+
+  /* Shadow - ARDESIA light */
+  --shadow-soft: 0 1px 2px rgba(15, 23, 32, 0.06), 0 1px 3px rgba(15, 23, 32, 0.1);
+  --shadow-medium: 0 8px 24px rgba(15, 23, 32, 0.12);
+  --shadow-card: 0 1px 2px rgba(15, 23, 32, 0.06), 0 6px 18px rgba(15, 23, 32, 0.08);
+  --shadow-elevated: 0 2px 4px rgba(15, 23, 32, 0.08), 0 16px 36px rgba(15, 23, 32, 0.14);
+  --shadow-inset-soft: inset 0 0 0 1px var(--color-border-subtle);
+
+  /* Typography */
+  --font-display: "Fraunces Variable", "Times New Roman", serif;
+  --font-sans: "Geist Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* Extended type scale */
+  --font-size-display-2xl: 48px;
+  --font-size-display-xl: 36px;
+  --font-size-display-lg: 28px;
+  --font-size-body-lg: 17px;
+  --font-size-body: 15px;
+  --font-size-body-sm: 13px;
+  --font-size-body-xs: 11px;
+  --font-size-mono: 13px;
+
+  /* Type scale - strict 8 sizes (kept for back-compat) */
+  --text-2xs: 10px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 17px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 36px;
+
+  /* Line height */
+  --leading-heading: 1.2;
+  --leading-ui: 1.4;
+  --leading-body: 1.6;
+  --leading-snug: 1.5;
+
+  /* Letter spacing */
+  --tracking-heading: -0.01em;
+  --tracking-tight: -0.005em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+  --tracking-label: 0.08em;
+
+  /* Control sizes */
+  --size-control-xs: 30px;
+  --size-control-sm: 32px;
+  --size-control-md: 40px;
+  --size-control-lg: 48px;
+  --size-accent-stripe: 3px;
+
+  /* Spacing - strict 4-px scale */
+  --space-0_5: 2px;
+  --space-0-5: var(--space-0_5);
+  --space-1: 4px;
+  --space-1_5: 6px;
+  --space-1-5: var(--space-1_5);
+  --space-2: 8px;
+  --space-2_5: 10px;
+  --space-2-5: var(--space-2_5);
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-content: 24px;
+
+  /* Icon sizes */
+  --size-icon-xs: 12px;
+  --size-icon-sm: 14px;
+  --size-icon-md: 16px;
+  --size-input-height: 40px;
+
+  /* Titlebar (Electron frameless window) */
+  --size-titlebar-height: 72px;
+  --size-titlebar-pad-left: 72px; /* clears macOS traffic-light buttons */
+
+  /* Chip / file-token max width */
+  --size-chip-max: 180px;
+
+  /* Minimum width for menus, popovers, and stage panels */
+  --size-stage-min: 200px;
+
+  /* Compact menu width (zoom dropdown, narrow option pickers) */
+  --size-menu-compact: 6rem;
+
+  /* Hub sidebar (Designs hub left rail) */
+  --size-hub-sidebar: 360px;
+
+  /* Modal widths */
+  --size-modal-md: 560px;
+
+  /* Grid card minimum (project / artifact cards) */
+  --size-card-min: 240px;
+
+  /* Reading-width caps for prose / descriptions */
+  --size-prose-narrow: 60ch;
+
+  /* Card hover lift offset */
+  --lift-card-hover: 1px;
+
+  /* Press feedback scale */
+  --scale-hover-up: 1.04;
+  --scale-press-down: 0.96;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-full: 9999px;
+  --radius-phone: 44px;
+
+  /* Border width */
+  --border-width-strong: 8px;
+  --border-width-phone-bezel: 3px;
+
+  /* Phone body */
+  --color-phone-body: #1f2937;
+  --color-phone-island: #030712;
+
+  /* Preview viewport sizes */
+  --size-preview-mobile-width: 375px;
+  --size-preview-mobile-height: 812px;
+  --size-preview-mobile-island-width: 95px;
+  --size-preview-mobile-island-height: 28px;
+  --size-preview-mobile-home-indicator-width: 134px;
+  --size-preview-mobile-home-indicator-height: 5px;
+  --size-preview-tablet-width: 768px;
+  --size-preview-tablet-height: 1024px;
+  --size-preview-desktop-width: 1440px;
+  --size-preview-desktop-height: 900px;
+
+  /* Motion - subtle, editorial */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-faster: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --transition-base: all var(--duration-base) var(--ease-out);
+  --transition-fast: all var(--duration-fast) var(--ease-out);
+}
+
+/* App headings use the product UI sans; reserve Fraunces for explicit brand moments. */
+h1,
+h2,
+h3,
+.display {
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+/* Monospaced numbers and code */
+code,
+kbd,
+pre,
+.mono,
+.num {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum";
+}
+
+.dark {
+  /* Surface - ARDESIA dark */
+  --color-background: #0f141a;
+  --color-background-secondary: #121922;
+  --color-surface: #161d25;
+  --color-surface-hover: #212b35;
+  --color-surface-active: #263340;
+  --color-surface-muted: #121821;
+  --color-surface-elevated: #1b232c;
+  --color-surface-raised: #202a34;
+  --color-artifact-bg: #ffffff;
+
+  --color-border: #2a343f;
+  --color-border-muted: #232d38;
+  --color-border-subtle: #1d2630;
+  --color-border-strong: #3a4654;
+
+  --color-accent: #14b8a6;
+  --color-accent-hover: #2dd4bf;
+  --color-accent-muted: #0f4f48;
+  --color-accent-soft: rgba(20, 184, 166, 0.16);
+  --color-accent-tint: rgba(20, 184, 166, 0.09);
+  --color-focus-ring: #2dd4bf;
+  --color-on-accent: #04221e;
+  --color-text-on-accent: #04221e;
+
+  --color-text-primary: #e7edf3;
+  --color-text-secondary: #a6b2bf;
+  --color-text-muted: #6f7d8b;
+
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-mcp: #60a5fa;
+
+  --color-toast-success: #34d399;
+  --color-toast-error: #f87171;
+  --color-overlay: rgba(0, 0, 0, 0.62);
+
+  --cartelli-handle-zone: #3b82f6;
+  --cartelli-handle-element: #f59e0b;
+  --cartelli-handle-selected: #ec4899;
+
+  --color-phone-body: #1f2937;
+  --color-phone-island: #030712;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.36);
+  --shadow-medium: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.38);
+  --shadow-elevated: 0 2px 5px rgba(0, 0, 0, 0.35), 0 18px 46px rgba(0, 0, 0, 0.52);
+  --shadow-inset-soft: inset 0 0 0 1px var(--color-border-subtle);
+}
+
+/* Global focus-visible style - every interactive element inherits unless overridden. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
