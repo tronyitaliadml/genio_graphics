@@ -18,6 +18,7 @@ import {
   ZONE_TYPES,
 } from './editor-utils';
 import { PdfPreview } from './PdfPreview';
+import { EDITOR_TOOLBAR, INPUT, PANEL, RAIL, RAIL_ITEM } from './styles';
 import { TemplateCanvas } from './TemplateCanvas';
 import { TemplateProperties } from './TemplateProperties';
 
@@ -28,12 +29,10 @@ const FALLBACK_ARTICLE: Article = {
   prezzo: '9,99',
 };
 
-const inputClass =
-  'h-9 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]';
 const iconButtonClass =
-  'inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
+  'inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
 const commandButtonClass =
-  'inline-flex h-9 items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-3)] text-[var(--text-sm)] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
+  'inline-flex h-8 items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-3)] text-[var(--text-sm)] font-semibold text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-50';
 
 function bytesFromBase64(base64: string): Uint8Array {
   const binary = window.atob(base64);
@@ -332,13 +331,13 @@ export function TemplateEditor({
   }
 
   return (
-    <section className="min-h-0 flex-1 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+    <section className={`${PANEL} min-h-0 flex-1 overflow-hidden`}>
       <div className="grid h-full min-h-0 grid-rows-[auto_1fr]">
-        <div className="flex shrink-0 flex-wrap items-center gap-[var(--space-2)] border-b border-[var(--color-border)] px-[var(--space-3)] py-[var(--space-2)]">
+        <div className={EDITOR_TOOLBAR}>
           <select
             value={draft.id ?? ''}
             onChange={(event) => loadTemplate(event.currentTarget.value)}
-            className={`${inputClass} w-[210px]`}
+            className={`${INPUT} w-[210px]`}
           >
             {!templates.some((template) => template.id === draft.id) ? (
               <option value="">Nuovo</option>
@@ -355,7 +354,7 @@ export function TemplateEditor({
             onChange={(event) =>
               mutateDraft((current) => ({ ...current, name: event.currentTarget.value }))
             }
-            className={`${inputClass} w-[220px]`}
+            className={`${INPUT} w-[220px]`}
           />
           <input
             value={draft.description}
@@ -363,7 +362,7 @@ export function TemplateEditor({
             onChange={(event) =>
               mutateDraft((current) => ({ ...current, description: event.currentTarget.value }))
             }
-            className={`${inputClass} w-[220px]`}
+            className={`${INPUT} w-[220px]`}
           />
           <button type="button" onClick={newTemplate} className={commandButtonClass}>
             <FilePlus2 className="h-4 w-4" aria-hidden />
@@ -395,8 +394,8 @@ export function TemplateEditor({
         </div>
 
         <div className="grid min-h-0 grid-cols-[190px_minmax(0,1fr)_360px]">
-          <aside className="codesign-scroll-area min-h-0 overflow-auto border-r border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-[var(--space-3)]">
-            <div className="mb-[var(--space-2)] text-[var(--text-xs)] font-semibold uppercase text-[var(--color-text-muted)]">
+          <aside className={RAIL}>
+            <div className="mb-[var(--space-2)] px-[var(--space-1)] text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
               Zone
             </div>
             <div className="grid gap-[var(--space-1)]">
@@ -405,7 +404,7 @@ export function TemplateEditor({
                   key={type}
                   type="button"
                   onClick={() => addZone(type)}
-                  className="flex h-9 items-center justify-between rounded-[var(--radius-sm)] px-[var(--space-2)] text-left text-[var(--text-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                  className={RAIL_ITEM}
                 >
                   <span className="truncate">{meta.label}</span>
                   <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -415,7 +414,7 @@ export function TemplateEditor({
           </aside>
 
           <div className="grid min-h-0 grid-rows-[auto_1fr] bg-[var(--color-background)]">
-            <div className="flex shrink-0 items-center gap-[var(--space-2)] border-b border-[var(--color-border)] px-[var(--space-3)] py-[var(--space-2)]">
+            <div className={EDITOR_TOOLBAR}>
               <button
                 type="button"
                 onClick={() => setZoom((current) => Math.max(0.3, current * 0.89))}
@@ -459,7 +458,7 @@ export function TemplateEditor({
             </div>
           </div>
 
-          <aside className="grid min-h-0 grid-rows-[auto_1fr] border-l border-[var(--color-border)] bg-[var(--color-surface-elevated)]">
+          <aside className="grid min-h-0 grid-rows-[auto_1fr] border-l border-[var(--color-border)] bg-[var(--color-surface)]">
             <div className="grid grid-cols-2 border-b border-[var(--color-border)]">
               <button
                 type="button"
@@ -497,7 +496,7 @@ export function TemplateEditor({
                   <select
                     value={articleIndex}
                     onChange={(event) => setArticleIndex(Number(event.currentTarget.value))}
-                    className={`${inputClass} min-w-0 flex-1`}
+                    className={`${INPUT} min-w-0 flex-1`}
                   >
                     {articles.map((article, index) => (
                       <option key={index} value={index}>

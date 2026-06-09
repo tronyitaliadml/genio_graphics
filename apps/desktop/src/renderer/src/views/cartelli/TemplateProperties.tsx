@@ -2,10 +2,12 @@ import { Copy, Trash2 } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import type { EditorZone, ImageFitValue, TextAlign } from './editor-utils';
 import { IMAGE_ZONE_TYPES, TEXT_ZONE_TYPES, zoneMetaFor } from './editor-utils';
+import { INPUT, PROPS_PANEL } from './styles';
 
-const inputClass =
-  'h-9 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]';
-const labelClass = 'block text-[var(--text-xs)] font-medium text-[var(--color-text-muted)]';
+const labelClass =
+  'block text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-label)] text-[var(--color-text-muted)]';
+const sectionClass =
+  'grid gap-[var(--space-2)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-[var(--space-2)]';
 
 function numericValue(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -29,7 +31,7 @@ function NumberField({ label, value, step = 0.1, min, onChange }: NumberFieldPro
         min={min}
         value={numericValue(value)}
         onChange={(event) => onChange(Number(event.currentTarget.value) || 0)}
-        className={inputClass}
+        className={INPUT}
       />
     </label>
   );
@@ -51,7 +53,7 @@ function SelectField<T extends string>({ label, value, options, onChange }: Sele
         onChange={(event: ChangeEvent<HTMLSelectElement>) =>
           onChange(event.currentTarget.value as T)
         }
-        className={inputClass}
+        className={INPUT}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -90,8 +92,8 @@ export function TemplateProperties({
   const set = (patch: Partial<EditorZone>) => onChange(zone.id, patch);
 
   return (
-    <div className="codesign-scroll-area h-full overflow-auto p-[var(--space-4)]">
-      <div className="mb-[var(--space-4)] flex items-start justify-between gap-[var(--space-3)]">
+    <div className={PROPS_PANEL}>
+      <div className="mb-[var(--space-3)] flex items-start justify-between gap-[var(--space-3)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-[var(--space-2)]">
         <div className="min-w-0">
           <h3 className="truncate text-[var(--text-sm)] font-semibold">{meta.label}</h3>
           <div className="mt-[var(--space-1)] truncate text-[var(--text-xs)] text-[var(--color-text-muted)]">
@@ -121,7 +123,7 @@ export function TemplateProperties({
       </div>
 
       <div className="grid gap-[var(--space-4)]">
-        <section className="grid gap-[var(--space-2)]">
+        <section className={sectionClass}>
           <h4 className="text-[var(--text-xs)] font-semibold uppercase text-[var(--color-text-muted)]">
             Geometria
           </h4>
@@ -143,7 +145,7 @@ export function TemplateProperties({
           </div>
         </section>
 
-        <section className="grid gap-[var(--space-2)]">
+        <section className={sectionClass}>
           <h4 className="text-[var(--text-xs)] font-semibold uppercase text-[var(--color-text-muted)]">
             Contenuto
           </h4>
@@ -196,7 +198,7 @@ export function TemplateProperties({
                   <textarea
                     value={zone.static_text ?? ''}
                     onChange={(event) => set({ static_text: event.currentTarget.value })}
-                    className="min-h-20 w-full resize-none rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] py-[var(--space-2)] text-[var(--text-sm)] text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
+                    className={`${INPUT} min-h-20 resize-none py-[var(--space-2)]`}
                   />
                 </label>
               ) : null}
@@ -209,7 +211,7 @@ export function TemplateProperties({
                 <input
                   value={zone.image_path ?? ''}
                   onChange={(event) => set({ image_path: event.currentTarget.value })}
-                  className={inputClass}
+                  className={INPUT}
                 />
               </label>
               <SelectField<ImageFitValue>
@@ -226,7 +228,7 @@ export function TemplateProperties({
           ) : null}
         </section>
 
-        <section className="grid gap-[var(--space-2)]">
+        <section className={sectionClass}>
           <h4 className="text-[var(--text-xs)] font-semibold uppercase text-[var(--color-text-muted)]">
             Aspetto
           </h4>

@@ -5,6 +5,7 @@ import { BlocchiTab } from './cartelli/BlocchiTab';
 import { BolliniTab } from './cartelli/BolliniTab';
 import { GeneraTab } from './cartelli/GeneraTab';
 import { ImpostazioniTab } from './cartelli/ImpostazioniTab';
+import { COUNT_BADGE, PATH_BADGE, TOP_BAR, TOP_TAB } from './cartelli/styles';
 import { TemplateEditor } from './cartelli/TemplateEditor';
 
 type CartelliTab = 'editor' | 'genera' | 'bollini' | 'blocchi' | 'impostazioni';
@@ -41,7 +42,7 @@ export function CartelliView() {
 
   return (
     <main className="flex h-full flex-col overflow-hidden bg-[var(--color-background)] text-[var(--color-text-primary)]">
-      <div className="flex shrink-0 items-center gap-[var(--space-3)] border-b border-[var(--color-border)] px-[var(--space-3)] py-[var(--space-1_5)]">
+      <div className={TOP_BAR}>
         <div className="flex shrink-0 items-center gap-[var(--space-1_5)] text-[var(--text-sm)] font-semibold">
           <FileText className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden />
           Cartelli
@@ -53,10 +54,10 @@ export function CartelliView() {
               type="button"
               onClick={() => setTab(entry.id)}
               title={entry.ready ? entry.label : `${entry.label} (in arrivo)`}
-              className={`shrink-0 rounded-[var(--radius-sm)] px-[var(--space-2_5)] py-[var(--space-1)] text-[var(--text-sm)] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] ${
+              className={`${TOP_TAB} ${
                 tab === entry.id
-                  ? 'bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]'
+                  : 'border-transparent bg-transparent text-[var(--color-text-muted)] hover:border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-secondary)]'
               }`}
             >
               {entry.label}
@@ -65,11 +66,11 @@ export function CartelliView() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-[var(--space-3)] text-[var(--text-xs)] text-[var(--color-text-muted)]">
-          <span className="tabular-nums">
+          <span className={COUNT_BADGE}>
             T {cartelli.templates.length} · B {cartelli.bollini.length}
           </span>
           <span
-            className="hidden max-w-[280px] items-center gap-[var(--space-1)] lg:flex"
+            className={`${PATH_BADGE} hidden max-w-[280px] lg:inline-flex`}
             title={cartelli.storeRoot ?? ''}
           >
             <FolderOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -79,7 +80,7 @@ export function CartelliView() {
             type="button"
             onClick={() => void loadCartelliBootstrap()}
             disabled={loading}
-            className="inline-flex h-7 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] text-[var(--text-xs)] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-60"
+            className="inline-flex h-7 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-2)] text-[var(--text-xs)] font-semibold text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)] disabled:cursor-default disabled:opacity-60"
           >
             <RefreshCw
               className={loading ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'}

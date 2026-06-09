@@ -190,6 +190,21 @@ export function FreeEditor({
   const selItem = items.find((it) => it.key === selKey) ?? null;
   const selZone = sel?.kind === 'zone' ? (zones.find((z) => z.__key === sel.zoneId) ?? null) : null;
 
+  function selectItem(item: RenderItem): void {
+    setSel(
+      item.kind === 'zone'
+        ? { kind: 'zone', zoneId: item.zoneId }
+        : { kind: 'el', zoneId: item.zoneId, idx: item.idx ?? 0 },
+    );
+  }
+
+  function itemHandleClass(item: RenderItem): string {
+    if (item.key === selKey) return 'bg-[var(--cartelli-handle-selected)]';
+    return item.kind === 'el'
+      ? 'bg-[var(--cartelli-handle-element)]'
+      : 'bg-[var(--cartelli-handle-zone)]';
+  }
+
   const regen = useCallback(async (): Promise<void> => {
     if (!api) return;
     setBusy(true);
@@ -336,7 +351,7 @@ export function FreeEditor({
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-[var(--color-background)]">
-      <div className="flex shrink-0 items-center gap-[var(--space-3)] border-b border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-3)] py-[var(--space-2)]">
+      <div className="flex shrink-0 items-center gap-[var(--space-2)] border-b border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] py-[var(--space-1_5)] shadow-[var(--shadow-soft)]">
         <strong className="text-[var(--text-sm)]">
           Ritocco — {String(article['codice_prodotto'] ?? '')}
         </strong>
@@ -383,7 +398,34 @@ export function FreeEditor({
           </button>
         </div>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_260px]">
+      <div className="grid min-h-0 flex-1 grid-cols-[230px_minmax(0,1fr)_300px]">
+        <aside className="codesign-scroll-area min-h-0 overflow-auto border-r border-[var(--color-border)] bg-[var(--color-surface-muted)] p-[var(--space-2)]">
+          <div className="mb-[var(--space-2)] px-[var(--space-1)] text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
+            Layer
+          </div>
+          <div className="grid gap-[var(--space-1)]">
+            {items.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => selectItem(item)}
+                className={`flex min-h-8 items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border px-[var(--space-2)] text-left text-[var(--text-xs)] transition-colors ${
+                  item.key === selKey
+                    ? 'border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text-primary)]'
+                    : 'border-transparent text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:bg-[var(--color-surface-hover)]'
+                }`}
+              >
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-[var(--radius-full)] ${itemHandleClass(item)}`}
+                />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span className="font-mono text-[10px] uppercase text-[var(--color-text-muted)]">
+                  {item.kind}
+                </span>
+              </button>
+            ))}
+          </div>
+        </aside>
         <div
           ref={scrollRef}
           className="flex min-h-0 items-start justify-center overflow-auto bg-[var(--color-background)] p-[var(--space-4)]"
@@ -403,12 +445,6 @@ export function FreeEditor({
             <Layer>
               {items.map((it) => {
                 const isSel = it.key === selKey;
-                const select = () =>
-                  setSel(
-                    it.kind === 'zone'
-                      ? { kind: 'zone', zoneId: it.zoneId }
-                      : { kind: 'el', zoneId: it.zoneId, idx: it.idx ?? 0 },
-                  );
                 return (
                   <Group
                     key={it.key}
@@ -420,11 +456,11 @@ export function FreeEditor({
                     }}
                     onMouseDown={(event) => {
                       event.cancelBubble = true;
-                      select();
+                      selectItem(it);
                     }}
                     onClick={(event) => {
                       event.cancelBubble = true;
-                      select();
+                      selectItem(it);
                     }}
                     onDragEnd={(event) => {
                       const nx = event.target.x() / ds;
@@ -483,7 +519,26 @@ export function FreeEditor({
             </Layer>
           </Stage>
         </div>
-        <div className="min-h-0 overflow-auto border-l border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-3)]">
+        <div className="codesign-scroll-area min-h-0 overflow-auto border-l border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-3)]">
+          <div className="mb-[var(--space-3)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-[var(--space-2)]">
+            <div className="mb-[var(--space-2)] text-[var(--text-xs)] font-semibold uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
+              Legenda
+            </div>
+            <div className="grid gap-[var(--space-1)] text-[var(--text-xs)] text-[var(--color-text-secondary)]">
+              <div className="flex items-center gap-[var(--space-2)]">
+                <span className="h-2.5 w-2.5 rounded-[var(--radius-full)] bg-[var(--cartelli-handle-zone)]" />
+                Zona template
+              </div>
+              <div className="flex items-center gap-[var(--space-2)]">
+                <span className="h-2.5 w-2.5 rounded-[var(--radius-full)] bg-[var(--cartelli-handle-element)]" />
+                Voce interna blocco
+              </div>
+              <div className="flex items-center gap-[var(--space-2)]">
+                <span className="h-2.5 w-2.5 rounded-[var(--radius-full)] bg-[var(--cartelli-handle-selected)]" />
+                Selezione attiva
+              </div>
+            </div>
+          </div>
           {!selItem ? (
             <div className="text-[var(--text-sm)] text-[var(--color-text-muted)]">
               Clicca un elemento sul cartello (zona o voce interna del blocco) per spostarlo o

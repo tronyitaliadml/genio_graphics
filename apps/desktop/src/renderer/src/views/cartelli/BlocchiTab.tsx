@@ -10,7 +10,17 @@ import { useEffect, useRef, useState } from 'react';
 import { BlockCanvas } from './BlockCanvas';
 import { base64ToBytes, fileToBase64 } from './browser-io';
 import { PdfPreview } from './PdfPreview';
-import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, INPUT } from './styles';
+import {
+  BTN_DANGER,
+  BTN_GHOST,
+  BTN_PRIMARY,
+  GRID_TABLE,
+  GRID_TD,
+  GRID_TH,
+  INPUT,
+  RAIL,
+  RAIL_ITEM,
+} from './styles';
 
 type BlockKind = 'price' | 'rate';
 
@@ -341,8 +351,10 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
   }
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[200px_1fr_300px] gap-[var(--space-2)] overflow-hidden">
-      <div className="flex min-h-0 flex-col gap-[var(--space-2)] overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] p-[var(--space-2)]">
+    <div className="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)_300px] gap-[var(--space-2)] overflow-hidden">
+      <div
+        className={`${RAIL} flex flex-col gap-[var(--space-2)] rounded-[var(--radius-md)] border border-[var(--color-border)]`}
+      >
         <div className="flex gap-[var(--space-1)]">
           <button
             type="button"
@@ -374,10 +386,10 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
             type="button"
             key={record.keyword}
             onClick={() => loadBlock(record)}
-            className={`rounded-[var(--radius-sm)] border px-[var(--space-2)] py-[var(--space-1)] text-left ${
+            className={`${RAIL_ITEM} ${
               form?.keyword === record.keyword
                 ? 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]'
-                : 'border-[var(--color-border)]'
+                : ''
             }`}
           >
             <div className="truncate text-[var(--text-sm)] font-medium">{record.keyword}</div>
@@ -481,16 +493,13 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
               />
             </div>
 
-            <div className="max-h-[34%] overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)]">
-              <table className="w-full border-collapse text-[var(--text-xs)]">
-                <thead className="sticky top-0 bg-[var(--color-surface)] text-[var(--color-text-muted)]">
+            <div className="max-h-[34%] overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-soft)]">
+              <table className={GRID_TABLE}>
+                <thead>
                   <tr>
                     {['campo', 'x', 'y', 'w', 'h', 'pt', 'colore', 'allin.', 'B', ''].map(
                       (head) => (
-                        <th
-                          key={head}
-                          className="px-[var(--space-1)] py-[var(--space-1)] text-left font-medium"
-                        >
+                        <th key={head} className={GRID_TH}>
                           {head}
                         </th>
                       ),
@@ -504,7 +513,7 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                       onClick={() => setSelIdx(index)}
                       className={selIdx === index ? 'bg-[var(--color-accent-soft)]' : ''}
                     >
-                      <td className="px-[var(--space-1)] py-[var(--space-1)]">
+                      <td className={GRID_TD}>
                         <select
                           className={`${INPUT} h-7 w-32`}
                           value={el.field ?? ''}
@@ -519,7 +528,7 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                         </select>
                       </td>
                       {(['x_mm', 'y_mm', 'w_mm', 'h_mm', 'font_size'] as const).map((prop) => (
-                        <td key={prop} className="px-[var(--space-1)] py-[var(--space-1)]">
+                        <td key={prop} className={GRID_TD}>
                           <input
                             type="number"
                             className={`${INPUT} h-7 w-14`}
@@ -530,7 +539,7 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                           />
                         </td>
                       ))}
-                      <td className="px-[var(--space-1)] py-[var(--space-1)]">
+                      <td className={GRID_TD}>
                         <input
                           type="color"
                           className="h-7 w-9"
@@ -538,7 +547,7 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                           onChange={(event) => patchElement(index, { color: event.target.value })}
                         />
                       </td>
-                      <td className="px-[var(--space-1)] py-[var(--space-1)]">
+                      <td className={GRID_TD}>
                         <select
                           className={`${INPUT} h-7 w-16`}
                           value={el.align ?? 'left'}
@@ -553,14 +562,14 @@ export function BlocchiTab({ priceBlocks, rateBlocks, onReload }: BlocchiTabProp
                           <option value="right">right</option>
                         </select>
                       </td>
-                      <td className="px-[var(--space-1)] py-[var(--space-1)] text-center">
+                      <td className={`${GRID_TD} text-center`}>
                         <input
                           type="checkbox"
                           checked={Boolean(el.bold)}
                           onChange={(event) => patchElement(index, { bold: event.target.checked })}
                         />
                       </td>
-                      <td className="px-[var(--space-1)] py-[var(--space-1)]">
+                      <td className={GRID_TD}>
                         <button
                           type="button"
                           className="text-[var(--color-text-muted)] hover:text-[var(--color-error)]"

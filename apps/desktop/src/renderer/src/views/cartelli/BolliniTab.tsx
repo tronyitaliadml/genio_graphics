@@ -2,7 +2,7 @@ import type { BollinoRecord } from '@open-codesign/cartelli-engine';
 import { ImageUp, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { basename, fileToBase64 } from './browser-io';
-import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, CARD, INPUT, LABEL } from './styles';
+import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, CARD, INPUT, LABEL, TAG_MUTED } from './styles';
 
 interface BolliniTabProps {
   bollini: BollinoRecord[];
@@ -120,7 +120,7 @@ export function BolliniTab({ bollini, onReload }: BolliniTabProps) {
   }
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-[var(--space-4)] overflow-auto md:grid-cols-[1fr_360px]">
+    <div className="grid min-h-0 flex-1 grid-cols-1 gap-[var(--space-3)] overflow-auto md:grid-cols-[minmax(0,1fr)_360px]">
       <div className={`${CARD} min-h-0 overflow-auto`}>
         <div className="mb-[var(--space-3)] flex items-center justify-between">
           <h2 className="text-[var(--text-sm)] font-semibold">Bollini ({bollini.length})</h2>
@@ -133,7 +133,7 @@ export function BolliniTab({ bollini, onReload }: BolliniTabProps) {
           {bollini.map((bollino) => (
             <li
               key={bollino.id}
-              className="flex items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-[var(--color-border)] px-[var(--space-3)] py-[var(--space-2)]"
+              className="flex items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-3)] py-[var(--space-2)] shadow-[var(--shadow-soft)]"
             >
               <button
                 type="button"
@@ -146,6 +146,7 @@ export function BolliniTab({ bollini, onReload }: BolliniTabProps) {
                   {bollino.mode ?? 'replace'}
                 </div>
               </button>
+              <span className={TAG_MUTED}>{bollino.img_w_mm ?? 20}mm</span>
               <button
                 type="button"
                 className="text-[var(--color-text-muted)] hover:text-[var(--color-error)]"

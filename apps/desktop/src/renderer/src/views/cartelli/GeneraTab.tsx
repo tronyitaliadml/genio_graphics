@@ -10,7 +10,19 @@ import { useMemo, useRef, useState } from 'react';
 import { base64ToBytes, downloadBase64, fileToBase64 } from './browser-io';
 import { FreeEditor } from './FreeEditor';
 import { PdfPreview } from './PdfPreview';
-import { BTN_GHOST, BTN_PRIMARY } from './styles';
+import {
+  BTN_GHOST,
+  BTN_PRIMARY,
+  GRID_INPUT,
+  GRID_TABLE,
+  GRID_TD,
+  GRID_TH,
+  PANEL,
+  PREVIEW_CARD,
+  TAG_MUTED,
+  TAG_OK,
+  TAG_WARN,
+} from './styles';
 
 const DEFAULT_COLUMNS = [
   'codice_prodotto',
@@ -29,15 +41,31 @@ interface GeneraTabProps {
   rateBlocks: Record<string, RateBlockRecord>;
 }
 
-function ResultCard({ item, onEdit }: { item: BatchResultItem; onEdit: () => void }) {
+function ResultCard({
+  item,
+  index,
+  onEdit,
+}: {
+  item: BatchResultItem;
+  index: number;
+  onEdit: () => void;
+}) {
   const bytes = useMemo(() => base64ToBytes(item.pdfBase64), [item.pdfBase64]);
   return (
-    <div className="flex flex-col gap-[var(--space-2)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-2)]">
-      <PdfPreview bytes={bytes} width={180} />
-      <div className="flex min-w-0 items-center gap-[var(--space-2)] px-[var(--space-1)]">
+    <div className={PREVIEW_CARD}>
+      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-[var(--color-surface-muted)] p-[var(--space-2)]">
+        <span className="absolute left-[var(--space-2)] top-[var(--space-2)] z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-1)] font-mono text-[var(--text-xs)] tabular-nums text-[var(--color-text-secondary)] shadow-[var(--shadow-soft)]">
+          {index + 1}
+        </span>
+        <PdfPreview bytes={bytes} width={172} />
+      </div>
+      <div className="flex min-w-0 items-center gap-[var(--space-2)] border-t border-[var(--color-border)] px-[var(--space-2)] py-[var(--space-2)]">
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[var(--text-sm)] font-medium" title={item.codice}>
-            {item.codice}
+          <div
+            className="truncate font-mono text-[var(--text-xs)] tabular-nums"
+            title={item.codice}
+          >
+            {item.codice}.pdf
           </div>
           <div className="truncate text-[var(--text-xs)] text-[var(--color-text-muted)]">
             {item.template}
@@ -46,7 +74,7 @@ function ResultCard({ item, onEdit }: { item: BatchResultItem; onEdit: () => voi
         </div>
         <button
           type="button"
-          className="inline-flex h-7 shrink-0 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] text-[var(--text-xs)] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+          className="inline-flex h-7 shrink-0 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-2)] text-[var(--text-xs)] font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
           onClick={onEdit}
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden />
@@ -67,6 +95,17 @@ function rowNeedsDescription(row: Article): boolean {
     cellText(row, 'bullet_point').length === 0 &&
     cellText(row, 'flash').length === 0
   );
+}
+
+function isNumericColumn(column: string): boolean {
+  return /prezzo|sconto|rata|pezzi|confidence|_int|_dec/iu.test(column);
+}
+
+function rowStatus(row: Article): { label: string; className: string } {
+  if (rowNeedsDescription(row)) return { label: 'AI', className: TAG_WARN };
+  if (cellText(row, 'codice_prodotto').length === 0)
+    return { label: 'vuota', className: TAG_MUTED };
+  return { label: 'ok', className: TAG_OK };
 }
 
 export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps) {
@@ -291,8 +330,10 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
           onSaved={(pdfBase64) => onEditorSaved(editing.item, pdfBase64)}
         />
       ) : null}
-      <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-4)]">
-        <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+      <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-3)]">
+        <div
+          className={`${PANEL} flex flex-wrap items-center gap-[var(--space-2)] p-[var(--space-2)]`}
+        >
           <input
             ref={fileRef}
             type="file"
@@ -334,7 +375,7 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
               <select
                 value={defaultTemplate}
                 onChange={(event) => setDefaultTemplate(event.target.value)}
-                className="h-9 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-[var(--space-2)] text-[var(--text-sm)]"
+                className="h-8 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[var(--space-2)] text-[var(--text-sm)] shadow-[var(--shadow-inset-soft)]"
               >
                 <option value="">(per riga / primo)</option>
                 {templates.map((template) => (
@@ -375,21 +416,18 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)]">
+        <div className="min-h-0 flex-1 overflow-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-soft)]">
           {rows.length === 0 ? (
             <div className="flex h-full min-h-[160px] items-center justify-center text-[var(--text-sm)] text-[var(--color-text-muted)]">
               Importa un CSV/Excel o aggiungi una riga per iniziare.
             </div>
           ) : (
-            <table className="w-full border-collapse text-[var(--text-sm)]">
-              <thead className="sticky top-0 bg-[var(--color-surface)]">
+            <table className={GRID_TABLE}>
+              <thead>
                 <tr>
-                  <th className="w-10 border-b border-[var(--color-border)] px-[var(--space-2)] py-[var(--space-2)]" />
+                  <th className={`${GRID_TH} w-24`}>stato</th>
                   {columns.map((column) => (
-                    <th
-                      key={column}
-                      className="border-b border-[var(--color-border)] px-[var(--space-2)] py-[var(--space-2)] text-left font-medium text-[var(--color-text-muted)]"
-                    >
+                    <th key={column} className={GRID_TH}>
                       {column}
                     </th>
                   ))}
@@ -397,9 +435,10 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
               </thead>
               <tbody>
                 {rows.map((row, rowIndex) => (
-                  <tr key={rowIndex} className="odd:bg-[var(--color-surface)]/40">
-                    <td className="px-[var(--space-1)] py-[var(--space-1)] text-center">
-                      <div className="flex items-center justify-center gap-[var(--space-1)]">
+                  <tr key={rowIndex} className="hover:bg-[var(--color-surface-hover)]">
+                    <td className={`${GRID_TD} w-24`}>
+                      <div className="flex items-center gap-[var(--space-1)]">
+                        <span className={rowStatus(row).className}>{rowStatus(row).label}</span>
                         <button
                           type="button"
                           className="text-[var(--color-text-muted)] hover:text-[var(--color-accent)] disabled:opacity-40"
@@ -426,14 +465,13 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
                       </div>
                     </td>
                     {columns.map((column) => (
-                      <td
-                        key={column}
-                        className="border-b border-[var(--color-border)]/50 px-[var(--space-1)] py-[var(--space-1)]"
-                      >
+                      <td key={column} className={GRID_TD}>
                         <input
                           value={String(row[column] ?? '')}
                           onChange={(event) => updateCell(rowIndex, column, event.target.value)}
-                          className="w-full min-w-[120px] rounded-[var(--radius-sm)] bg-transparent px-[var(--space-2)] py-[var(--space-1)] text-[var(--text-sm)] focus:bg-[var(--color-surface)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-focus-ring)]"
+                          className={`${GRID_INPUT} ${
+                            isNumericColumn(column) ? 'font-mono tabular-nums' : ''
+                          }`}
                         />
                       </td>
                     ))}
@@ -476,11 +514,12 @@ export function GeneraTab({ templates, priceBlocks, rateBlocks }: GeneraTabProps
                 PDF unito
               </button>
             </div>
-            <div className="grid max-h-[320px] grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-[var(--space-3)] overflow-auto">
-              {results.map((item) => (
+            <div className="grid max-h-[360px] grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-[var(--space-3)] overflow-auto pr-[var(--space-1)]">
+              {results.map((item, index) => (
                 <ResultCard
                   key={`${item.codice}-${item.template}`}
                   item={item}
+                  index={index}
                   onEdit={() => openEditor(item)}
                 />
               ))}
