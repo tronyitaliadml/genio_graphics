@@ -28,6 +28,13 @@ const BUNDLED_RUNTIME_PACKAGES = [
   'electron-log/main',
   'electron-updater',
   'jszip',
+  // pdf-lib (cartelli PDF engine) is imported at main startup. Externalizing it
+  // means the packaged app must resolve it — and its transitive deps
+  // (@pdf-lib/standard-fonts, @pdf-lib/upng, pako) — from node_modules, which
+  // electron-builder under pnpm fails to fully collect (the scoped transitive
+  // @pdf-lib/standard-fonts is dropped → "Cannot find module" crash on launch).
+  // Bundling inlines the whole tree into out/main so nothing is required at runtime.
+  'pdf-lib',
   'pptxgenjs',
   'setimmediate',
   'smol-toml',
