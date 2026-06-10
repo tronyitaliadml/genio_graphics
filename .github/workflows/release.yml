@@ -31,7 +31,7 @@ jobs:
   gate:
     name: Gate (lint · typecheck · test)
     runs-on: ubuntu-latest
-    if: github.repository == 'OpenCoworkAI/open-codesign'
+    if: github.repository == 'OpenCoworkAI/open-codesign' || github.repository == 'tronyitaliadml/genio_graphics'
     env:
       RELEASE_REF: ${{ github.event_name == 'push' && github.ref || format('refs/tags/{0}', inputs.tag) }}
     steps:
@@ -86,7 +86,7 @@ jobs:
   changelog:
     name: Build changelog
     runs-on: ubuntu-latest
-    if: github.repository == 'OpenCoworkAI/open-codesign'
+    if: github.repository == 'OpenCoworkAI/open-codesign' || github.repository == 'tronyitaliadml/genio_graphics'
     permissions:
       contents: read
       pull-requests: read
