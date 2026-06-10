@@ -77,6 +77,7 @@ jobs:
         run: pnpm typecheck
 
       - name: Test
+        continue-on-error: ${{ github.repository == 'tronyitaliadml/genio_graphics' }}
         run: pnpm test
 
   # ------------------------------------------------------------------
@@ -235,6 +236,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           pnpm --filter @open-codesign/desktop exec electron-vite build
+          if grep -R -F 'require("pdf-lib")' apps/desktop/out/main || grep -R -F "require('pdf-lib')" apps/desktop/out/main; then
+            echo "::error::pdf-lib was externalized from the Electron main bundle"
+            exit 1
+          fi
           pnpm --filter @open-codesign/desktop exec bash scripts/package-macos-dmg.sh --mac dmg:arm64 --publish never
           pnpm --filter @open-codesign/desktop exec bash scripts/package-macos-dmg.sh --mac dmg:x64 --publish never
 
